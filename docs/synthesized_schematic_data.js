@@ -2,7 +2,7 @@
   const mappedCore = {
     id: 'mapping',
     label: '全核资源',
-    width: 1790,
+    width: 1850,
     height: 574,
     nodes: [
       { id: 'pc_select', type: 'mux', x: 127, y: 125, w: 43, h: 75, name: 'pc_select', caption: 'MUX',
@@ -16,35 +16,41 @@
       { id: 'req_pc', type: 'reg', x: 339, y: 265, w: 106, h: 76, name: 'req_pc_reg', caption: 'FDRE × 32',
         pins: { left: [['d', 'D', 25], ['en', 'CE', 50]], right: [['q', 'Q', 25]], top: [['clk', 'C', 30]] } },
       { id: 'fetch_queue', type: 'reg', x: 493, y: 152, w: 101, h: 98, name: 'fetch_queue', caption: 'FDRE + LUT',
-        pins: { left: [['instr', 'IR', 28], ['pc', 'PC', 54]], right: [['q', 'Q', 28]], top: [['clk', 'C', 30]] } },
-      { id: 'decoder', type: 'lut', x: 639, y: 152, w: 82, h: 86, name: 'decode', caption: 'LUT',
-        pins: { left: [['instr', 'IR', 28]], right: [['ctl', 'CTL', 28]], bottom: [['raddr', 'RA', 36]] } },
+        pins: { left: [['instr', 'IR', 28], ['pc', 'PC', 54]], right: [['q', 'IR', 28], ['pc_out', 'PC', 58]],
+          top: [['clk', 'C', 30]] } },
+      { id: 'decoder', type: 'block', x: 639, y: 152, w: 82, h: 86, name: 'if_id_decode', caption: 'FDRE + LUT',
+        pins: { left: [['instr', 'IR', 28], ['pc', 'PC', 58]], right: [['ctl', 'CTL', 28], ['pc_out', 'PC', 58]],
+          top: [['clk', 'C', 36]], bottom: [['raddr', 'RA', 36]] } },
       { id: 'forward_ctl', type: 'lut', x: 631, y: 277, w: 91, h: 65, name: 'fwd_select', caption: 'LUT',
         pins: { left: [['deps', 'MATCH', 30]], right: [['sel', 'SEL', 32]] } },
       { id: 'regfile', type: 'ram', x: 630, y: 390, w: 107, h: 99, name: 'gpr', caption: 'LUTRAM / FDRE',
-        pins: { left: [['wr', 'WR', 25]], right: [['rd', 'RD', 45]], top: [['raddr', 'RA', 45], ['clk', 'CLK', 74]] } },
+        pins: { left: [['wr', 'WD', 25]], right: [['rd', 'RD', 45]], top: [['raddr', 'RA', 45], ['clk', 'CLK', 74]] } },
       { id: 'forward_mux', type: 'mux', x: 799, y: 312, w: 61, h: 160, name: 'src_select', caption: 'MUX × 2',
         pins: { left: [['ex', 'EX', 24], ['mem', 'MEM', 57], ['wb', 'WB', 90], ['rf', 'RF', 123]],
           right: [['out', 'Y', 70]], top: [['sel', 'S', 29]] } },
       { id: 'id_ex', type: 'reg', x: 897, y: 130, w: 110, h: 101, name: 'id_ex_reg', caption: 'FDRE bank',
-        pins: { left: [['ctl', 'CTL', 26], ['src', 'SRC', 55]], right: [['q', 'Q', 26]], top: [['clk', 'C', 30]],
+        pins: { left: [['ctl', 'CTL', 26], ['src', 'SRC', 55], ['pc', 'PC', 70]], right: [['q', 'Q', 26]], top: [['clk', 'C', 30]],
           bottom: [['mdu_sel', 'MDU', 73]] } },
       { id: 'branch', type: 'lut', x: 1087, y: 76, w: 103, h: 56, name: 'branch_ctl', caption: 'LUT + CARRY',
-        pins: { left: [['ex', 'EX', 8], ['fire', 'FIRE', 32]], right: [['target', 'TGT', 6], ['redirect', 'REDIR', 28]] } },
+        pins: { left: [['ex', 'EX', 8], ['fire', 'FIRE', 32]], right: [['target', 'TGT', 6], ['link', 'LINK', 17],
+          ['redirect', 'REDIR', 28], ['is_link', 'LINK_EN', 39], ['next_pc', 'NEXT', 50]] } },
       { id: 'alu', type: 'block', x: 1087, y: 161, w: 103, h: 61, name: 'alu', caption: 'LUT + CARRY',
         pins: { left: [['ex', 'OP', 16]], right: [['y', 'Y', 16]] } },
       { id: 'mdu', type: 'block', x: 1087, y: 298, w: 105, h: 90, name: 'mdu_iter', caption: 'LUT + FDRE + CARRY',
         pins: { left: [['ex', 'REQ', 39]], right: [['y', 'RSP', 39]], top: [['clk', 'C', 30]] } },
-      { id: 'ex_result', type: 'mux', x: 1238, y: 145, w: 48, h: 100, name: 'ex_result', caption: 'MUX',
-        pins: { left: [['alu', '0', 32], ['mdu', '1', 63]], right: [['y', 'Y', 38]], bottom: [['sel', 'S', 24]] } },
+      { id: 'ex_result', type: 'mux', x: 1238, y: 145, w: 48, h: 100, name: 'ex_result', caption: 'MDU > LINK > ALU',
+        pins: { left: [['alu', 'ALU', 32], ['link', 'LINK', 53], ['mdu', 'MDU', 76]], right: [['y', 'Y', 38]],
+          top: [['link_sel', 'L', 24]], bottom: [['sel', 'M', 24]] } },
       { id: 'ex_mem', type: 'reg', x: 1316, y: 131, w: 89, h: 102, name: 'ex_mem_reg', caption: 'FDRE bank',
-        pins: { left: [['d', 'D', 52]], right: [['q', 'Q', 52]], top: [['clk', 'C', 34]], bottom: [['load', 'LD', 69]] } },
+        pins: { left: [['d', 'RES', 52]], right: [['q', 'RES', 52], ['next_pc_out', 'NEXT', 74]],
+          top: [['clk', 'C', 34], ['next_pc', 'NEXT', 64]], bottom: [['load', 'LD', 69]] } },
       { id: 'dmem', type: 'ram', x: 1316, y: 311, w: 102, h: 96, name: 'dmem', caption: 'BRAM',
-        pins: { left: [['req', 'A/DI/WE', 35]], right: [['rd', 'DO', 40]], top: [['clk', 'CLK', 56]] } },
+        pins: { left: [['addr', 'ADDR', 35], ['ctl', 'DI/EN/WE', 65]], right: [['rd', 'DO', 40]], top: [['clk', 'CLK', 56]] } },
       { id: 'wb_mux', type: 'mux', x: 1481, y: 145, w: 54, h: 102, name: 'wb_select', caption: 'MUX',
         pins: { left: [['alu', '0', 38], ['load', '1', 74]], right: [['y', 'Y', 38]], bottom: [['sel', 'S', 24]] } },
       { id: 'mem_wb', type: 'reg', x: 1559, y: 131, w: 100, h: 101, name: 'mem_wb_reg', caption: 'FDRE bank',
-        pins: { left: [['d', 'D', 52]], right: [['q', 'Q', 52]], top: [['clk', 'C', 40]] } }
+        pins: { left: [['d', 'D', 52]], right: [['q', 'Q', 52], ['next_pc_out', 'NEXT', 78]],
+          top: [['clk', 'C', 40], ['next_pc', 'NEXT', 76]] } }
     ],
     ports: [
       { id: 'clk', x: 102, y: 27, side: 'in', label: 'clk' },
@@ -52,7 +58,9 @@
       { id: 'i_req', x: 102, y: 242, side: 'in', label: 'i_req_fire' },
       { id: 'match', x: 605, y: 307, side: 'in', label: 'hazard_terms' },
       { id: 'ex_fire', x: 1020, y: 108, side: 'in', label: 'ex_fire' },
-      { id: 'wb_port', x: 1710, y: 183, side: 'out', label: 'wb_data' }
+      { id: 'dmem_ctl', x: 1205, y: 426, side: 'in', label: 'DMEM DI / EN / WE' },
+      { id: 'wb_port', x: 1710, y: 183, side: 'out', label: 'wb_data' },
+      { id: 'retire_next_pc', x: 1710, y: 209, side: 'out', label: 'retire_next_pc' }
     ],
     nets: [
       { id: 'clk', paths: [
@@ -62,11 +70,12 @@
         [[322, 138], [322, 248], [369, 248], 'req_pc.clk'],
         [[523, 27], 'fetch_queue.clk'],
         [[751, 27], [751, 363], [704, 363], 'regfile.clk'],
+        [[751, 117], [675, 117], 'decoder.clk'],
         [[927, 27], 'id_ex.clk'],
         [[1068, 27], [1068, 276], [1117, 276], 'mdu.clk'],
         [[1350, 27], 'ex_mem.clk'],
         [[1462, 27], [1462, 302], 'dmem.clk']
-      ], junctions: [[237, 27], [322, 27], [322, 138], [523, 27], [751, 27], [927, 27], [1068, 27], [1350, 27], [1462, 27]] },
+      ], junctions: [[237, 27], [322, 27], [322, 138], [523, 27], [751, 27], [751, 117], [927, 27], [1068, 27], [1350, 27], [1462, 27]] },
       { id: 'pc_ce', paths: [['pc_enable', [183, 219], [183, 180], 'pc_reg.en']] },
       { id: 'i_req_fire', paths: [
         ['i_req', [317, 242], [317, 205], 'imem.en'],
@@ -89,41 +98,57 @@
       { id: 'next_pc[31:0]', bus: true, paths: [['pc_select.out', 'pc_reg.d']] },
       { id: 'instr[31:0]', bus: true, paths: [['imem.instr', 'fetch_queue.instr']] },
       { id: 'req_pc[31:0]', bus: true, paths: [['req_pc.q', [472, 290], [472, 206], 'fetch_queue.pc']] },
-      { id: 'if_payload', bus: true, paths: [['fetch_queue.q', 'decoder.instr']] },
+      { id: 'if_instr[31:0]', bus: true, paths: [['fetch_queue.q', 'decoder.instr']] },
+      { id: 'if_pc[31:0]', bus: true, paths: [['fetch_queue.pc_out', 'decoder.pc']] },
       { id: 'decoded_payload', bus: true, paths: [['decoder.ctl', [774, 180], [774, 156], 'id_ex.ctl']] },
+      { id: 'id_pc[31:0]', bus: true, paths: [['decoder.pc_out', [850, 210], [850, 200], 'id_ex.pc']] },
       { id: 'gpr_addr', bus: true, paths: [['decoder.raddr', [675, 255], [740, 255], [740, 370], [675, 370], 'regfile.raddr']] },
       { id: 'hazard_terms', bus: true, paths: [['match', 'forward_ctl.deps']] },
       { id: 'src_select', bus: true, paths: [['forward_ctl.sel', [768, 309], [768, 281], [828, 281], 'forward_mux.sel']] },
       { id: 'reg_operands', bus: true, paths: [['regfile.rd', 'forward_mux.rf']] },
       { id: 'id_operands', bus: true, paths: [['forward_mux.out', [883, 382], [883, 185], 'id_ex.src']] },
-      { id: 'execute_payload', bus: true, paths: [
+      { id: 'execute_payload_with_ex_pc', bus: true, paths: [
         ['id_ex.q', [1047, 156], [1047, 177], 'alu.ex'],
         [[1047, 156], [1047, 84], 'branch.ex'],
         [[1047, 177], [1047, 337], 'mdu.ex']
       ], junctions: [[1047, 156], [1047, 177]] },
       { id: 'ex_fire', paths: [['ex_fire', 'branch.fire']] },
       { id: 'alu_result[31:0]', bus: true, paths: [['alu.y', 'ex_result.alu']] },
-      { id: 'mdu_result[31:0]', bus: true, paths: [['mdu.y', [1210, 337], [1210, 208], 'ex_result.mdu']] },
-      { id: 'mdu_select', paths: [['id_ex.mdu_sel', [970, 265], [1262, 265], 'ex_result.sel']] },
-      { id: 'ex_result_bundle', bus: true, paths: [
+      { id: 'ex_link_value[31:0]', bus: true, paths: [['branch.link', [1208, 93], [1208, 198], 'ex_result.link']],
+        labels: [[1213, 90, 'EX PC + 4']] },
+      { id: 'mdu_result[31:0]', bus: true, paths: [['mdu.y', [1220, 337], [1220, 221], 'ex_result.mdu']] },
+      { id: 'is_link', paths: [['branch.is_link', [1262, 115], 'ex_result.link_sel']],
+        labels: [[1209, 112, 'BL / JIRL']] },
+      { id: 'mdu_en', paths: [['id_ex.mdu_sel', [970, 265], [1262, 265], 'ex_result.sel']] },
+      { id: 'ex_next_pc[31:0]', bus: true, paths: [
+        ['branch.next_pc', [1276, 126], [1276, 112], [1380, 112], 'ex_mem.next_pc']
+      ], labels: [[1286, 109, 'next_pc[31:0]']] },
+      { id: 'ex_result[31:0]', bus: true, paths: [
         ['ex_result.y', 'ex_mem.d'],
         [[1305, 183], [1305, 478], [775, 478], [775, 336], 'forward_mux.ex']
-      ], junctions: [[1305, 183]], labels: [[961, 473, 'ex_fwd']] },
-      { id: 'mem_payload', bus: true, paths: [
+      ], junctions: [[1305, 183]], labels: [[961, 473, 'ex_fwd_data[31:0]']] },
+      { id: 'mem_next_pc[31:0]', bus: true, paths: [
+        ['ex_mem.next_pc_out', [1450, 205], [1450, 104], [1635, 104], 'mem_wb.next_pc']
+      ] },
+      { id: 'retire_next_pc[31:0]', bus: true, paths: [['mem_wb.next_pc_out', 'retire_next_pc']] },
+      { id: 'mem_ex_result[31:0]', bus: true, paths: [
         ['ex_mem.q', 'wb_mux.alu'],
-        [[1432, 183], [1432, 279], [1297, 279], [1297, 346], 'dmem.req']
+        [[1432, 183], [1432, 279], [1297, 279], [1297, 346], 'dmem.addr']
       ], junctions: [[1432, 183]] },
+      { id: 'dmem_write_data_and_enables', bus: true, paths: [
+        ['dmem_ctl', [1288, 426], [1288, 376], 'dmem.ctl']
+      ] },
       { id: 'load_select', paths: [['ex_mem.load', [1385, 265], [1505, 265], 'wb_mux.sel']] },
       { id: 'dmem_data[31:0]', bus: true, paths: [['dmem.rd', [1452, 351], [1452, 219], 'wb_mux.load']] },
-      { id: 'mem_result_bundle', bus: true, paths: [
+      { id: 'mem_fwd_data[31:0]', bus: true, paths: [
         ['wb_mux.y', 'mem_wb.d'],
         [[1550, 183], [1550, 497], [780, 497], [780, 369], 'forward_mux.mem']
-      ], junctions: [[1550, 183]], labels: [[961, 492, 'mem_fwd']] },
-      { id: 'wb_result_bundle', bus: true, paths: [
+      ], junctions: [[1550, 183]], labels: [[961, 492, 'mem_fwd_data[31:0]']] },
+      { id: 'wb_data[31:0]', bus: true, paths: [
         ['mem_wb.q', 'wb_port'],
         [[1685, 183], [1685, 523], [600, 523], [600, 415], 'regfile.wr'],
         [[785, 523], [785, 402], 'forward_mux.wb']
-      ], junctions: [[1685, 183], [785, 523]], labels: [[961, 518, 'wb_fwd / gpr_write']] }
+      ], junctions: [[1685, 183], [785, 523]], labels: [[961, 518, 'wb_fwd / gpr_wdata[31:0]']] }
     ]
   };
 
