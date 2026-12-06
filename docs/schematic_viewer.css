@@ -1,0 +1,114 @@
+:root {
+  color-scheme: light;
+  --ink: #252b29;
+  --muted: #52605d;
+  --line: #c8d0cd;
+  --panel: #f2f4f3;
+  --focus: #2d676c;
+  font: 13px/1.45 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  color: var(--ink);
+  background: white;
+}
+
+button, a { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .45; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+.topbar, .controls, .statusbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 10px;
+}
+
+.topbar { border-bottom: 1px solid var(--line); background: #e8edeb; }
+.topbar h1 { margin: 0; font-size: 13px; font-weight: 700; }
+.topbar nav { display: flex; gap: 14px; margin-left: auto; }
+.topbar a { color: #244b4b; text-underline-offset: .2em; }
+.scope { font-size: 12px; color: #6e481b; }
+.controls { flex-wrap: wrap; border-bottom: 1px solid var(--line); background: #f6f7f7; }
+.controls button {
+  min-height: 25px;
+  padding: 1px 8px;
+  border: 1px solid #aebdb8;
+  border-radius: 2px;
+  background: #fff;
+  color: var(--ink);
+}
+.controls button:hover:not(:disabled), .controls button[aria-pressed="true"] { background: #dbe9e5; }
+.button-group, .sheets { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.controls output { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.workspace { display: flex; min-width: 0; min-height: 0; }
+.sidebar { flex: 0 0 188px; overflow: auto; border-right: 1px solid var(--line); background: var(--panel); }
+.sidebar h2 { margin: 0; padding: 5px 9px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 650; }
+.sidebar details { padding: 5px 6px 3px; }
+.sidebar summary { padding: 2px 3px; cursor: pointer; font-size: 12px; }
+.objects { margin: 2px 0 4px; padding: 0; list-style: none; }
+.objects button {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  padding: 2px 3px 2px 18px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 11px/1.45 Consolas, "Liberation Mono", "Microsoft YaHei", monospace;
+}
+.objects button:hover, .objects button[aria-pressed="true"] { background: #cee2de; }
+.objects button::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border: 1px solid #50726e; background: #83b0b1; }
+.objects.ports button::before { border-color: #3f526b; background: #fafbff; }
+
+.drawing { flex: 1; min-width: 0; min-height: 0; overflow: auto; background: #fff; }
+.paper { display: grid; width: max-content; min-width: 100%; min-height: 100%; place-items: center; }
+.diagram { display: block; flex: none; }
+.diagram .wire { fill: none; stroke: #232926; stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; }
+.diagram .wire.bus { stroke-width: 1.85; }
+.diagram .line-target { fill: none; stroke: transparent; stroke-width: 8; pointer-events: stroke; cursor: crosshair; }
+.diagram .joint { fill: #232926; }
+.diagram .part { cursor: pointer; }
+.diagram .part-shape { fill: #83afb1; stroke: #344d4a; stroke-width: 1.1; }
+.diagram .part-shadow { fill: #d2dcda; }
+.diagram .pin { fill: none; stroke: #232926; stroke-width: .95; }
+.diagram .terminal { fill: white; stroke: #3f527b; stroke-width: 1.05; }
+.diagram .terminal-shape { cursor: pointer; }
+.diagram text { fill: #232926; font: 10px Consolas, "Liberation Mono", "Microsoft YaHei", monospace; pointer-events: none; }
+.diagram .pin-label, .diagram .part-caption { font-size: 9px; fill: #254346; }
+.diagram .net-label, .diagram .part-name, .diagram .part-caption { paint-order: stroke fill; stroke: #fff; stroke-width: 3; stroke-linejoin: round; }
+.diagram .is-selected .part-shape, .diagram .is-selected .terminal { stroke: #116a78; stroke-width: 1.9; fill: #bfddd9; }
+.diagram .is-selected .wire { stroke: #106879; stroke-width: 2.05; }
+.diagram .is-selected .joint { fill: #106879; }
+.diagram .is-selected .net-label { fill: #06586a; font-weight: 700; }
+
+.statusbar { justify-content: space-between; border-top: 1px solid var(--line); background: #f6f7f7; color: var(--muted); font-size: 11px; }
+.statusbar output { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 660px) {
+  .topbar { flex-wrap: wrap; gap: 2px 10px; }
+  .topbar nav { margin-left: 0; }
+  .sidebar { flex-basis: 134px; }
+}
+
+@media print {
+  @page { size: A4 landscape; margin: 8mm; }
+  body { display: block; height: auto; }
+  .topbar { background: white; }
+  .topbar nav, .controls, .sidebar, .statusbar { display: none; }
+  .workspace, .drawing, .paper { display: block; width: 100%; min-height: 0; overflow: visible; }
+  .diagram { width: 100% !important; height: auto !important; }
+}

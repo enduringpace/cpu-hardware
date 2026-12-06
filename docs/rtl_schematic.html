@@ -3,299 +3,46 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RTL Schematic · LA32 CPU</title>
-  <style>
-    :root { color-scheme: light; --ink: #162d46; --muted: #50687e; --border: #cbd8e5; --data: #214b75; --ctrl: #19726b; --redirect: #a95423; }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: #eef3f8; color: var(--ink); font: 15px/1.5 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; }
-    main { max-width: 1720px; margin: auto; padding: 30px clamp(14px, 3vw, 48px) 40px; }
-    header { display: flex; align-items: end; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 20px; }
-    h1 { margin: 0; font-size: clamp(30px, 4vw, 52px); line-height: 1.12; letter-spacing: -.035em; }
-    header p { margin: 8px 0 0; color: var(--muted); }
-    nav { display: flex; flex-wrap: wrap; gap: 8px 18px; padding-bottom: 2px; }
-    a { color: var(--data); text-underline-offset: .24em; }
-    .sheet { margin: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; }
-    .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--border); padding: 10px 15px; }
-    .legend, .zoom { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 15px; }
-    .legend { margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
-    .legend li { display: flex; align-items: center; gap: 6px; }
-    .key { display: inline-block; width: 21px; border-top: 3px solid var(--data); }
-    .key.ctrl { border-top: 2px dashed var(--ctrl); }
-    .key.forward { border-color: var(--ctrl); }
-    .key.redirect { border-color: var(--redirect); }
-    .key.junction { width: 8px; height: 8px; border: 0; border-radius: 50%; background: var(--redirect); }
-    .zoom { gap: 5px; }
-    button { min-width: 34px; padding: 4px 9px; border: 1px solid var(--border); border-radius: 5px; background: #f6f9fc; color: inherit; cursor: pointer; font: inherit; }
-    button:disabled { cursor: default; opacity: .48; }
-    output { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); }
-    .viewport { overflow: auto; }
-    .diagram { display: block; width: 100%; min-width: 1100px; height: auto; }
-    svg text { fill: var(--ink); }
-    .block, .stage { fill: #fff; stroke: #587188; stroke-width: 1.6; }
-    .head { fill: #e9f1f9; }
-    .divider { fill: none; stroke: #8fa5ba; stroke-width: 1; }
-    .name { font: 700 20px/1 ui-monospace, Consolas, monospace; }
-    .unit { font: 700 16px/1 ui-monospace, Consolas, monospace; }
-    .payload { font-size: 13px; fill: var(--muted); }
-    .pin, .signal { font: 12.5px/1 ui-monospace, Consolas, monospace; }
-    .pin { fill: #47627b; }
-    .signal { paint-order: stroke fill; stroke: white; stroke-width: 4px; stroke-linejoin: round; }
-    .signal.note { font-size: 12px; fill: var(--muted); }
-    .signal.data, .signal.data text { fill: var(--data); }
-    .signal.ctrl, .signal.forward, .signal.forward text { fill: var(--ctrl); }
-    .signal.redirect { fill: var(--redirect); }
-    .wire { fill: none; stroke-linecap: butt; stroke-linejoin: round; }
-    .wire.data { stroke: var(--data); stroke-width: 2.5; }
-    .wire.ctrl { stroke: var(--ctrl); stroke-width: 1.8; stroke-dasharray: 6 4; }
-    .wire.forward { stroke: var(--ctrl); stroke-width: 2.3; }
-    .wire.redirect { stroke: var(--redirect); stroke-width: 2.3; }
-    .bus-mark { stroke: var(--data); stroke-width: 1.4; }
-    .port { fill: #fff; stroke: var(--data); stroke-width: 1.8; }
-    .common { font: 12px/1 ui-monospace, Consolas, monospace; fill: var(--muted); }
-    :focus-visible { outline: 2px solid #155d9b; outline-offset: 2px; }
-    @media print {
-      @page { size: A4 landscape; margin: 10mm; }
-      body, .sheet { background: white; }
-      main { padding: 0; }
-      nav, .zoom { display: none; }
-      .diagram { width: 100% !important; min-width: 0 !important; }
-      .sheet { break-inside: avoid; }
-    }
-  </style>
+  <title>LA32 · RTL Schematic</title>
+  <link rel="stylesheet" href="schematic_viewer.css">
 </head>
 <body>
-<main>
-  <header>
-    <div>
-      <h1>RTL Schematic</h1>
-      <p>LA32 五级流水线 CPU · RTL 原理图</p>
-    </div>
-    <nav aria-label="相关设计文件">
+  <header class="topbar">
+    <h1>LA32 · RTL Schematic</h1>
+    <nav aria-label="设计文档">
+      <a href="synthesized_schematic.html">器件映射图</a>
       <a href="technical_roadmap.md">技术路线</a>
-      <a href="synthesized_schematic.html">综合后电路原理图</a>
     </nav>
   </header>
-  <figure class="sheet" aria-label="RTL 原理图和信号图例">
-    <figcaption class="toolbar">
-      <ul class="legend" aria-label="信号图例">
-        <li><span class="key" aria-hidden="true"></span>数据总线</li>
-        <li><span class="key ctrl" aria-hidden="true"></span>流控</li>
-        <li><span class="key forward" aria-hidden="true"></span>前递</li>
-        <li><span class="key redirect" aria-hidden="true"></span>重定向</li>
-        <li><span class="key junction" aria-hidden="true"></span>连线接点</li>
-      </ul>
-      <div class="zoom" role="group" aria-label="原理图缩放">
-        <button type="button" id="zoom-out" aria-label="缩小">−</button>
-        <output id="zoom-level" aria-label="缩放比例">100%</output>
-        <button type="button" id="zoom-in" aria-label="放大">+</button>
-        <button type="button" id="zoom-reset" aria-label="恢复默认缩放">重置</button>
-      </div>
-    </figcaption>
-    <div class="viewport" tabindex="0" aria-label="原理图画布，可水平滚动">
-      <svg class="diagram" viewBox="0 0 1480 780" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="diagram-title diagram-description">
-        <title id="diagram-title">LA32 单发射五级流水线 RTL 原理图</title>
-        <desc id="diagram-description">数据从 IF、ID、EX、MEM 到 WB。指令和数据各有同步存储器。EX、MEM 与 WB 向 ID 前递，WB 同时写回寄存器堆。EX 重定向清除 IF 与 ID；圆点表示实际分支接点。</desc>
-        <defs>
-          <pattern id="paper" width="18" height="18" patternUnits="userSpaceOnUse">
-            <circle cx="1" cy="1" r=".8" fill="#cddae7"/>
-          </pattern>
-          <marker id="data-end" viewBox="0 0 8 8" refX="7.6" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto">
-            <path d="M0 0 8 4 0 8Z" fill="#214b75"/>
-          </marker>
-          <marker id="control-end" viewBox="0 0 8 8" refX="7.6" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto">
-            <path d="M0 0 8 4 0 8Z" fill="#19726b"/>
-          </marker>
-          <marker id="redirect-end" viewBox="0 0 8 8" refX="7.6" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto">
-            <path d="M0 0 8 4 0 8Z" fill="#a95423"/>
-          </marker>
-        </defs>
-        <rect width="1480" height="780" fill="#fcfdff"/>
-        <rect width="1480" height="780" fill="url(#paper)"/>
-
-        <g aria-label="存储和功能单元">
-          <g transform="translate(115 110)">
-            <rect class="block" width="200" height="96"/>
-            <path class="head" d="M1 1H199V34H1Z"/><path class="divider" d="M0 34H200"/>
-            <text class="unit" x="100" y="22" text-anchor="middle">u_imem</text>
-            <text class="payload" x="100" y="58" text-anchor="middle">同步取指 RAM</text>
-            <text class="pin" x="46" y="87" text-anchor="middle">req</text>
-            <text class="pin" x="142" y="87" text-anchor="middle">rsp</text>
-          </g>
-          <g transform="translate(399 110)">
-            <rect class="block" width="184" height="96"/>
-            <path class="head" d="M1 1H183V34H1Z"/><path class="divider" d="M0 34H184"/>
-            <text class="unit" x="92" y="22" text-anchor="middle">u_gpr</text>
-            <text class="payload" x="92" y="58" text-anchor="middle">32 × 32 · 2R1W</text>
-            <text class="pin" x="53" y="87" text-anchor="middle">raddr</text>
-            <text class="pin" x="128" y="87" text-anchor="middle">rdata</text>
-          </g>
-          <g transform="translate(649 110)">
-            <rect class="block" width="184" height="96"/>
-            <path class="head" d="M1 1H183V34H1Z"/><path class="divider" d="M0 34H184"/>
-            <text class="unit" x="92" y="22" text-anchor="middle">u_mul / u_div</text>
-            <text class="payload" x="92" y="58" text-anchor="middle">迭代运算 · 响应保持</text>
-            <text class="pin" x="53" y="87" text-anchor="middle">req</text>
-            <text class="pin" x="130" y="87" text-anchor="middle">rsp</text>
-          </g>
-          <g transform="translate(899 110)">
-            <rect class="block" width="184" height="96"/>
-            <path class="head" d="M1 1H183V34H1Z"/><path class="divider" d="M0 34H184"/>
-            <text class="unit" x="92" y="22" text-anchor="middle">u_dmem</text>
-            <text class="payload" x="92" y="58" text-anchor="middle">同步数据 RAM</text>
-            <text class="pin" x="53" y="87" text-anchor="middle">req</text>
-            <text class="pin" x="129" y="87" text-anchor="middle">rsp</text>
-          </g>
-        </g>
-
-        <g aria-label="五个流水级">
-          <g transform="translate(115 312)">
-            <rect class="stage" width="200" height="204"/>
-            <path class="head" d="M1 1H199V40H1Z"/><path class="divider" d="M0 40H200"/>
-            <text class="name" x="100" y="27" text-anchor="middle">u_if</text>
-            <text class="payload" x="100" y="63" text-anchor="middle">PC · 取指 FIFO ×2</text>
-            <text class="pin" x="190" y="96" text-anchor="end">if_bus</text>
-            <text class="pin" x="190" y="138" text-anchor="end">if_valid</text>
-            <text class="pin" x="190" y="176" text-anchor="end">id_allowin</text>
-            <text class="pin" x="67" y="193" text-anchor="middle">redirect</text>
-          </g>
-          <g transform="translate(399 312)">
-            <rect class="stage" width="184" height="204"/>
-            <path class="head" d="M1 1H183V40H1Z"/><path class="divider" d="M0 40H184"/>
-            <text class="name" x="92" y="27" text-anchor="middle">u_id</text>
-            <text class="payload" x="92" y="63" text-anchor="middle">译码 · 操作数选择</text>
-            <text class="pin" x="10" y="96">if_bus</text><text class="pin" x="174" y="96" text-anchor="end">id_bus</text>
-            <text class="pin" x="10" y="138">if_valid</text><text class="pin" x="174" y="138" text-anchor="end">id_valid</text>
-            <text class="pin" x="10" y="176">id_allowin</text><text class="pin" x="174" y="176" text-anchor="end">ex_allowin</text>
-            <text class="pin" x="47" y="193" text-anchor="middle">EX</text>
-            <text class="pin" x="94" y="193" text-anchor="middle">MEM</text>
-            <text class="pin" x="142" y="193" text-anchor="middle">WB</text>
-          </g>
-          <g transform="translate(649 312)">
-            <rect class="stage" width="184" height="204"/>
-            <path class="head" d="M1 1H183V40H1Z"/><path class="divider" d="M0 40H184"/>
-            <text class="name" x="92" y="27" text-anchor="middle">u_ex</text>
-            <text class="payload" x="92" y="63" text-anchor="middle">ALU · 分支 · MDU 握手</text>
-            <text class="pin" x="10" y="96">id_bus</text><text class="pin" x="174" y="96" text-anchor="end">ex_bus</text>
-            <text class="pin" x="10" y="138">id_valid</text><text class="pin" x="174" y="138" text-anchor="end">ex_valid</text>
-            <text class="pin" x="10" y="176">ex_allowin</text><text class="pin" x="174" y="176" text-anchor="end">mem_allowin</text>
-            <text class="pin" x="38" y="193" text-anchor="middle">fwd</text><text class="pin" x="158" y="193" text-anchor="middle">redirect</text>
-          </g>
-          <g transform="translate(899 312)">
-            <rect class="stage" width="184" height="204"/>
-            <path class="head" d="M1 1H183V40H1Z"/><path class="divider" d="M0 40H184"/>
-            <text class="name" x="92" y="27" text-anchor="middle">u_mem</text>
-            <text class="payload" x="92" y="63" text-anchor="middle">读写事务 · 结果选择</text>
-            <text class="pin" x="10" y="96">ex_bus</text><text class="pin" x="174" y="96" text-anchor="end">mem_bus</text>
-            <text class="pin" x="10" y="138">ex_valid</text><text class="pin" x="174" y="138" text-anchor="end">mem_valid</text>
-            <text class="pin" x="10" y="176">mem_allowin</text><text class="pin" x="174" y="176" text-anchor="end">wb_allowin</text>
-            <text class="pin" x="43" y="193" text-anchor="middle">fwd</text>
-          </g>
-          <g transform="translate(1149 312)">
-            <rect class="stage" width="184" height="204"/>
-            <path class="head" d="M1 1H183V40H1Z"/><path class="divider" d="M0 40H184"/>
-            <text class="name" x="92" y="27" text-anchor="middle">u_wb</text>
-            <text class="payload" x="92" y="63" text-anchor="middle">寄存器写回 · 顺序退休</text>
-            <text class="pin" x="10" y="96">mem_bus</text><text class="pin" x="174" y="96" text-anchor="end">trace_bus</text>
-            <text class="pin" x="10" y="138">mem_valid</text><text class="pin" x="174" y="138" text-anchor="end">retire_valid</text>
-            <text class="pin" x="10" y="176">wb_allowin = 1'b1</text>
-            <text class="pin" x="44" y="193" text-anchor="middle">fwd</text>
-          </g>
-        </g>
-
-        <g class="wire data" marker-end="url(#data-end)" aria-label="载荷路径">
-          <path d="M315 404H399"/><path d="M583 404H649"/><path d="M833 404H899"/><path d="M1083 404H1149"/>
-          <path d="M161 312V206"/><path d="M257 206V312"/>
-          <path d="M452 312V206"/><path d="M527 206V312"/>
-          <path d="M702 312V206"/><path d="M779 206V312"/>
-          <path d="M952 312V206"/><path d="M1028 206V312"/>
-          <path d="M1226 312V55H506V110"/>
-          <path d="M1333 404H1411"/>
-        </g>
-        <g class="wire ctrl" marker-end="url(#control-end)" aria-label="级间有效和允许进入">
-          <path d="M315 446H399"/><path d="M583 446H649"/><path d="M833 446H899"/><path d="M1083 446H1149"/>
-          <path d="M399 484H315"/><path d="M649 484H583"/><path d="M899 484H833"/><path d="M1149 484H1083"/>
-          <path d="M1333 446H1411"/>
-        </g>
-        <g class="wire ctrl" marker-end="url(#control-end)" aria-label="存储器与乘除单元请求和应答反压">
-          <path d="M149 206V312"/>
-          <path d="M690 206V312"/><path d="M767 312V206"/>
-          <path d="M940 206V312"/><path d="M1016 312V206"/>
-        </g>
-        <g class="wire forward" marker-end="url(#control-end)" aria-label="EX、MEM、WB 到 ID 前递">
-          <path d="M687 516V566H446V516"/>
-          <path d="M942 516V615H493V516"/>
-          <path d="M1193 516V664H541V516"/>
-        </g>
-        <g aria-label="重定向及冲刷">
-          <path class="wire redirect" d="M807 516V721H182V516" marker-end="url(#redirect-end)"/>
-          <path class="wire redirect" d="M570 721V516" marker-end="url(#redirect-end)"/>
-          <circle cx="570" cy="721" r="4" fill="#a95423"/>
-          <text class="signal redirect" x="572" y="551" dx="6">kill_id</text>
-          <text class="signal redirect" x="227" y="711">redirect, target_pc[31:0]</text>
-        </g>
-
-        <g class="signal data" aria-label="信号标识">
-          <text x="357" y="394" text-anchor="middle">PC · insn</text>
-          <text x="616" y="394" text-anchor="middle">载荷</text>
-          <text x="866" y="394" text-anchor="middle">载荷</text>
-          <text x="1116" y="394" text-anchor="middle">载荷</text>
-          <text x="168" y="250">i_req</text>
-          <text x="264" y="250">i_rsp</text>
-          <text x="459" y="250">ra / rb</text>
-          <text x="534" y="250">qa / qb</text>
-          <text x="709" y="250">mdu_req</text>
-          <text x="786" y="250">mdu_rsp</text>
-          <text x="959" y="250">d_req</text>
-          <text x="1035" y="250">d_rsp</text>
-          <text x="864" y="46" text-anchor="middle">gpr_we, gpr_waddr[4:0], gpr_wdata[31:0]</text>
-          <text x="1372" y="393" text-anchor="middle">TRACE</text>
-        </g>
-        <g class="signal forward" aria-label="前递总线标识">
-          <text x="617" y="556">ex_fwd</text>
-          <text x="852" y="605">mem_fwd</text>
-          <text x="1110" y="654">wb_fwd</text>
-        </g>
-        <path class="bus-mark" d="M334 409l8 -10M601 409l8 -10M841 409l8 -10M1095 409l8 -10"/>
-        <path class="port" d="M1411 396H1433L1446 404 1433 412H1411Z"/>
-        <path class="port" d="M1411 439H1433L1446 446 1433 453H1411Z"/>
-        <g aria-label="全局时钟和同步复位输入">
-          <path class="port" d="M115 745H131L140 751 131 757H115Z"/>
-          <path class="port" d="M207 745H223L232 751 223 757H207Z"/>
-          <path class="wire data" d="M140 751H151M232 751H243"/>
-          <text class="common" x="158" y="755">clk</text>
-          <text class="common" x="250" y="755">rst</text>
-          <text class="common" x="304" y="755">全局网 · 各时序模块共用</text>
-        </g>
-      </svg>
+  <div class="controls" aria-label="原理图工具">
+    <button id="sidebar-toggle" type="button" aria-controls="sidebar" aria-pressed="true">层级</button>
+    <div id="sheets" class="sheets" role="group" aria-label="原理图视图"></div>
+    <div class="button-group" role="group" aria-label="缩放">
+      <button id="zoom-out" type="button" aria-label="缩小">−</button>
+      <output id="zoom-value" aria-label="缩放比例"></output>
+      <button id="zoom-in" type="button" aria-label="放大">+</button>
+      <button id="zoom-fit" type="button">适配</button>
     </div>
-  </figure>
-</main>
-<script>
-  const viewport = document.querySelector('.viewport');
-  const diagram = document.querySelector('.diagram');
-  const zoomOut = document.getElementById('zoom-out');
-  const zoomIn = document.getElementById('zoom-in');
-  const zoomLevel = document.getElementById('zoom-level');
-  let zoom = 100;
-
-  function setZoom(value) {
-    zoom = Math.min(200, Math.max(75, value));
-    const baseWidth = Math.max(viewport.clientWidth, 1100);
-    diagram.style.width = baseWidth * zoom / 100 + 'px';
-    diagram.style.minWidth = '0';
-    zoomLevel.value = zoom + '%';
-    zoomOut.disabled = zoom === 75;
-    zoomIn.disabled = zoom === 200;
-  }
-
-  zoomOut.addEventListener('click', () => setZoom(zoom - 25));
-  zoomIn.addEventListener('click', () => setZoom(zoom + 25));
-  document.getElementById('zoom-reset').addEventListener('click', () => {
-    setZoom(100);
-    viewport.scrollLeft = 0;
-  });
-  window.addEventListener('resize', () => setZoom(zoom));
-  setZoom(100);
-</script>
+  </div>
+  <main class="workspace">
+    <aside id="sidebar" class="sidebar">
+      <h2>设计层级</h2>
+      <div id="hierarchy"></div>
+    </aside>
+    <div id="drawing" class="drawing" tabindex="0" aria-label="原理图画布">
+      <div class="paper">
+        <svg id="diagram" class="diagram" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="schematic-title"></svg>
+        <noscript>浏览原理图需要启用 JavaScript。</noscript>
+      </div>
+    </div>
+  </main>
+  <footer class="statusbar">
+    <output id="selection" aria-label="当前选择"></output>
+    <span>● 连接点　粗线为总线</span>
+  </footer>
+  <script src="schematic_viewer.js"></script>
+  <script src="rtl_overview.js"></script>
+  <script src="rtl_detail.js"></script>
+  <script>LA32SchematicViewer.mount([LA32_RTL_OVERVIEW, LA32_RTL_DETAIL]);</script>
 </body>
 </html>
