@@ -1,0 +1,282 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1840" height="1080" viewBox="0 0 1840 1080" role="img" aria-labelledby="mapped-title mapped-desc" lang="en">
+<title id="mapped-title">LA32 · Synthesized Schematic</title>
+<desc id="mapped-desc">Estimated resource mapping for the five-stage LA32 CPU. Vivado synthesis was not run. The diagram shows the storage blocks, register file, multiplier and divider, and a representative LUT5 and FDRE implementation for ID/EX.</desc>
+<defs>
+<style>
+text {font-family:"Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","PingFang SC",Arial,sans-serif;fill:#111317}
+.title {font-size:44px;font-weight:700}
+.subtitle {font-size:21px;fill:#42464d}
+.badge {font-size:20px;font-weight:700;fill:#101114}
+.logic-title {font-size:22px;font-weight:700}
+.bank-title {font-size:16px;font-weight:700;fill:#111317}
+.bank-header {fill:#17191c}
+.bank-header-text {font-size:16px;font-weight:700;fill:#fff}
+.control-text {fill:#215fa7}
+.resource {font-size:15px;font-weight:700;fill:#272b31}
+.body {font-size:16px}
+.small {font-size:14px}
+.signal {font-family:Consolas,"Liberation Mono",monospace;font-size:14px;font-weight:600}
+.blue {fill:#16181c}
+.teal {fill:#16181c}
+.orange {fill:#215fa7}
+.muted {fill:#454a53}
+.logic {fill:#fffbe7;stroke:#16181c;stroke-width:1.45}
+.register {fill:#fff;stroke:#16181c;stroke-width:1.45}
+.memory {fill:#fff;stroke:#16181c;stroke-width:1.45}
+.rule {stroke:#30333a;stroke-width:0.9}
+.clock {fill:none;stroke:#16181c;stroke-width:1.25}
+.wire {fill:none;stroke-linecap:butt;stroke-linejoin:miter}
+.data {stroke:#111317;stroke-width:1.8}
+.forward {stroke:#111317;stroke-width:1.6}
+.redirect {stroke:#215fa7;stroke-width:1.75;stroke-dasharray:6 4}
+.control {stroke:#215fa7;stroke-width:1.7;stroke-dasharray:5 4}
+.inset {fill:#fff;stroke:#697477;stroke-width:1.2}
+.cell {fill:#fff3be;stroke:#444437;stroke-width:1.35}
+.pin {fill:#fff;stroke:#306646;stroke-width:1.4}
+.pin-name {font-family:Consolas,"Liberation Mono",monospace;font-size:15px;font-weight:700;fill:#35351f}
+.net-label {font-family:Consolas,"Liberation Mono",monospace;font-size:15px;font-weight:600;fill:#175d40}
+.net {stroke:#268353;stroke-width:1.85}
+.join {fill:#268353}
+.device-title {font-size:19px;font-weight:700}
+</style>
+<marker id="a-data" viewBox="0 0 12 12" refX="10.2" refY="6" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#111317"/></marker>
+<marker id="a-forward" viewBox="0 0 12 12" refX="10.2" refY="6" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#111317"/></marker>
+<marker id="a-redirect" viewBox="0 0 12 12" refX="10.2" refY="6" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#215fa7"/></marker>
+<marker id="a-control" viewBox="0 0 12 12" refX="10.2" refY="6" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#215fa7"/></marker>
+<marker id="a-net" viewBox="0 0 12 12" refX="10.2" refY="6" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#268353"/></marker>
+</defs>
+<rect width="1840" height="1080" fill="#ffffff"/>
+<text x="52" y="71" class="title">LA32 · Synthesized Schematic</text>
+<rect x="1400" y="85" width="386" height="46" fill="#fff" stroke="#16181c" stroke-width="1.4"/>
+<text x="1593" y="115" class="badge" text-anchor="middle">Estimate · Vivado Not Run</text>
+<path d="M52 143 H1786" class="rule"/>
+
+<g id="producer-nets" aria-label="Three forwarding candidates from EX, MEM and WB">
+<text x="1265" y="198" class="small teal" text-anchor="middle">Forwarding</text>
+<path d="M1658 322 V214 H515 V319" class="wire forward" marker-end="url(#a-forward)"/>
+<path d="M1296 322 V234 H538 V319" class="wire forward" marker-end="url(#a-forward)"/>
+<path d="M938 322 V254 H561 V319" class="wire forward" marker-end="url(#a-forward)"/>
+</g>
+<g id="branch-control" aria-label="EX redirects IF and clears ID valid">
+<text x="467" y="174" class="small orange" text-anchor="middle">redirect</text>
+<path class="wire" d="M760 208 V263" stroke="#fff" stroke-width="7"/>
+<path d="M760 322 V207 H111 V319" class="wire data" marker-end="url(#a-data)"/>
+<path class="wire" d="M789 205 V262" stroke="#fff" stroke-width="7"/>
+<path d="M789 322 V185 H132 V319" class="wire redirect" marker-end="url(#a-redirect)"/>
+<path d="M293 185 V338" class="wire redirect" marker-end="url(#a-redirect)"/>
+<circle cx="293" cy="185" r="3.5" fill="#215fa7"/>
+<text x="145" y="244" class="signal">target[31:0]</text>
+<text x="145" y="271" class="small orange">Flush IF</text>
+<text x="305" y="299" class="small orange">id_valid ← 0</text>
+</g>
+
+<g id="pipeline-mapping" aria-label="Five pipeline stages and four interstage register banks">
+<g id="if-mapping"><rect x="52" y="322" width="155" height="129" class="logic"/>
+<text x="66" y="352" class="logic-title">IF · Fetch</text>
+<text x="66" y="422" class="resource">LUT · carry · FF</text>
+</g>
+<g id="if-id-bank"><rect x="233" y="341" width="107" height="115" class="register"/>
+<rect x="233" y="341" width="107" height="33" class="bank-header"/><text x="244" y="364" class="bank-header-text">IF / ID</text><path d="M233 402 H340 M233 426 H340" class="rule"/>
+<path d="M243 383 h10 l5 5 -5 5 h-10" class="clock"/><path d="M243 384 v8" class="clock"/>
+<text x="263" y="394" class="bank-title">D → Q</text>
+<text x="244" y="417" class="signal">id_valid</text>
+<text x="244" y="443" class="signal control-text">CE: if_pop</text>
+</g>
+<g id="id-mapping"><rect x="367" y="322" width="218" height="129" class="logic"/>
+<text x="381" y="352" class="logic-title">ID · Decode</text>
+<text x="381" y="422" class="resource">LUT · MUX</text>
+</g>
+<g id="id-ex-bank"><rect x="612" y="341" width="107" height="115" class="register"/>
+<rect x="612" y="341" width="107" height="33" class="bank-header"/><text x="623" y="364" class="bank-header-text">ID / EX</text><path d="M612 402 H719 M612 426 H719" class="rule"/>
+<path d="M622 383 h10 l5 5 -5 5 h-10" class="clock"/><path d="M622 384 v8" class="clock"/>
+<text x="642" y="394" class="bank-title">D → Q</text>
+<text x="623" y="417" class="signal">ex_valid</text>
+<text x="623" y="443" class="signal control-text">CE: id_fire</text>
+</g>
+<g id="ex-mapping"><rect x="746" y="322" width="220" height="129" class="logic"/>
+<text x="760" y="352" class="logic-title">EX · Execute</text>
+<text x="760" y="422" class="resource">LUT · carry · MUX</text>
+</g>
+<g id="ex-mem-bank"><rect x="993" y="341" width="107" height="115" class="register"/>
+<rect x="993" y="341" width="107" height="33" class="bank-header"/><text x="1004" y="364" class="bank-header-text">EX / MEM</text><path d="M993 402 H1100 M993 426 H1100" class="rule"/>
+<path d="M1003 383 h10 l5 5 -5 5 h-10" class="clock"/><path d="M1003 384 v8" class="clock"/>
+<text x="1023" y="394" class="bank-title">D → Q</text>
+<text x="1004" y="417" class="signal">mem_valid</text>
+<text x="1004" y="443" class="signal control-text">CE: ex_fire</text>
+</g>
+<g id="mem-mapping"><rect x="1127" y="322" width="210" height="129" class="logic"/>
+<text x="1141" y="352" class="logic-title">MEM · Memory</text>
+<text x="1141" y="422" class="resource">LUT · MUX · FF</text>
+</g>
+<g id="mem-wb-bank"><rect x="1364" y="341" width="107" height="115" class="register"/>
+<rect x="1364" y="341" width="107" height="33" class="bank-header"/><text x="1375" y="364" class="bank-header-text">MEM / WB</text><path d="M1364 402 H1471 M1364 426 H1471" class="rule"/>
+<path d="M1374 383 h10 l5 5 -5 5 h-10" class="clock"/><path d="M1374 384 v8" class="clock"/>
+<text x="1394" y="394" class="bank-title">D → Q</text>
+<text x="1375" y="417" class="signal">wb_valid</text>
+<text x="1375" y="443" class="signal control-text">CE: mem_fire</text>
+</g>
+<g id="wb-mapping"><rect x="1498" y="322" width="288" height="129" class="logic"/>
+<text x="1512" y="352" class="logic-title">WB · Writeback</text>
+<text x="1512" y="422" class="resource">LUT</text>
+</g>
+<path d="M207 389 H231" class="wire data" marker-end="url(#a-data)"/>
+<path d="M340 389 H365" class="wire data" marker-end="url(#a-data)"/>
+<path d="M585 389 H610" class="wire data" marker-end="url(#a-data)"/>
+<path d="M719 389 H744" class="wire data" marker-end="url(#a-data)"/>
+<path d="M966 389 H991" class="wire data" marker-end="url(#a-data)"/>
+<path d="M1100 389 H1125" class="wire data" marker-end="url(#a-data)"/>
+<path d="M1337 389 H1362" class="wire data" marker-end="url(#a-data)"/>
+<path d="M1471 389 H1496" class="wire data" marker-end="url(#a-data)"/>
+</g>
+
+<g id="pipeline-acceptance" aria-label="Backpressure and clock enable">
+<path d="M364 439 H342" class="wire control" marker-end="url(#a-control)"/>
+<path d="M743 439 H721" class="wire control" marker-end="url(#a-control)"/>
+<path d="M1124 439 H1102" class="wire control" marker-end="url(#a-control)"/>
+<path d="M1495 439 H1473" class="wire control" marker-end="url(#a-control)"/>
+</g>
+
+<g id="mapping-interconnects" aria-label="Fetch, register file, MDU and data RAM interfaces">
+<path d="M93 452 V618" class="wire data" marker-end="url(#a-data)"/>
+<path d="M172 620 V453" class="wire data" marker-end="url(#a-data)"/>
+<text x="83" y="559" class="signal blue" text-anchor="end">addr / en</text>
+<text x="181" y="583" class="signal blue">instr</text>
+<path d="M421 452 V618" class="wire data" marker-end="url(#a-data)"/>
+<path d="M527 620 V453" class="wire data" marker-end="url(#a-data)"/>
+<text x="410" y="559" class="signal blue" text-anchor="end">src_idx A/B</text>
+<text x="537" y="583" class="small blue">Read A / B</text>
+<path d="M801 452 V618" class="wire data" marker-end="url(#a-data)"/>
+<path d="M927 620 V453" class="wire data" marker-end="url(#a-data)"/>
+<text x="791" y="559" class="signal blue" text-anchor="end">op / A / B</text>
+<text x="938" y="583" class="signal blue">rsp_data</text>
+<path d="M1189 452 V618" class="wire data" marker-end="url(#a-data)"/>
+<path d="M1290 620 V453" class="wire data" marker-end="url(#a-data)"/>
+<text x="1178" y="559" class="signal blue" text-anchor="end">addr / we</text>
+<text x="1178" y="584" class="signal blue" text-anchor="end">wdata[31:0]</text>
+<text x="1301" y="583" class="signal blue">rdata[31:0]</text>
+<path d="M1637 452 V618" class="wire data" marker-end="url(#a-data)"/>
+<text x="1648" y="581" class="signal blue">retire / trace</text>
+</g>
+
+<g id="support-resources" aria-label="Estimated inferred resources">
+<g id="imem-bram"><rect x="52" y="621" width="286" height="92" class="memory"/>
+<text x="68" y="655" class="logic-title">IMEM</text>
+<text x="68" y="686" class="resource">BRAM</text>
+</g>
+<g id="gpr-array"><rect x="367" y="621" width="334" height="92" class="memory"/>
+<text x="383" y="655" class="logic-title">GPR</text>
+<text x="383" y="686" class="resource">32×32 · 2R1W · FF/MUX</text>
+</g>
+<g id="mdu-cells"><rect x="746" y="621" width="356" height="92" class="memory"/>
+<text x="762" y="655" class="logic-title">MDU</text>
+<text x="762" y="686" class="resource">FF · LUT · carry</text>
+</g>
+<g id="dmem-bram"><rect x="1127" y="621" width="345" height="92" class="memory"/>
+<text x="1143" y="655" class="logic-title">DMEM</text>
+<text x="1143" y="686" class="resource">BRAM</text>
+</g>
+<g id="retire-observe"><rect x="1498" y="621" width="288" height="92" class="memory"/>
+<text x="1514" y="655" class="logic-title">Trace</text>
+<text x="1514" y="686" class="resource">LUT · FF</text>
+</g>
+</g>
+
+<g id="wb-gpr-net" aria-label="WB to GPR write port">
+<path d="M1787 444 H1810 V750 H535 V716" class="wire data" marker-end="url(#a-data)"/>
+<text x="1120" y="737" class="small blue" text-anchor="middle">wb_we, rd[4:0], wb_data[31:0]</text>
+</g>
+
+<g transform="translate(0 -106)" id="id-ex-primitive-example" aria-label="Representative ID/EX payload and valid bit primitives">
+<rect x="52" y="881" width="1734" height="237" class="inset"/>
+<text x="74" y="917" class="logic-title">ID / EX · Primitive Detail</text>
+
+<text x="473" y="952" class="device-title" text-anchor="middle">LUT5</text>
+<text x="949" y="952" class="device-title" text-anchor="middle">FDRE · payload bit</text>
+<text x="1519" y="952" class="device-title" text-anchor="middle">FDRE · valid bit</text>
+<rect x="410" y="963" width="126" height="139" class="cell"/>
+<rect x="874" y="963" width="150" height="139" class="cell"/>
+<rect x="1444" y="963" width="150" height="139" class="cell"/>
+
+<path d="M350 984 H406" class="wire net" marker-end="url(#a-net)"/>
+<path d="M350 1007 H406" class="wire net" marker-end="url(#a-net)"/>
+<path d="M350 1030 H406" class="wire net" marker-end="url(#a-net)"/>
+<path d="M350 1053 H406" class="wire net" marker-end="url(#a-net)"/>
+<path d="M350 1076 H406" class="wire net" marker-end="url(#a-net)"/>
+<text x="337" y="989" class="net-label" text-anchor="end">rst</text>
+<text x="337" y="1012" class="net-label" text-anchor="end">id_valid</text>
+<text x="337" y="1035" class="net-label" text-anchor="end">id_ready_go</text>
+<text x="337" y="1058" class="net-label" text-anchor="end">ex_allowin</text>
+<text x="337" y="1081" class="net-label" text-anchor="end">redirect</text>
+<text x="424" y="989" class="pin-name">I0</text>
+<text x="424" y="1012" class="pin-name">I1</text>
+<text x="424" y="1035" class="pin-name">I2</text>
+<text x="424" y="1058" class="pin-name">I3</text>
+<text x="424" y="1081" class="pin-name">I4</text>
+<text x="522" y="1035" class="pin-name" text-anchor="end">O</text>
+
+<path d="M540 1030 H870" class="wire net" marker-end="url(#a-net)"/>
+<path d="M629 1030 V933 H1310 V984 H1440" class="wire net" marker-end="url(#a-net)"/>
+<circle cx="629" cy="1030" r="3.7" class="join"/>
+<text x="647" y="1022" class="net-label">id_fire</text>
+<text x="1321" y="975" class="net-label">id_fire</text>
+<path d="M810 984 H870" class="wire net" marker-end="url(#a-net)"/>
+<path d="M810 1053 H870" class="wire net" marker-end="url(#a-net)"/>
+<path d="M810 1076 H870" class="wire net" marker-end="url(#a-net)"/>
+<text x="799" y="989" class="net-label" text-anchor="end">id_payload[b]</text>
+<text x="799" y="1058" class="net-label" text-anchor="end">clk</text>
+<text x="799" y="1081" class="net-label" text-anchor="end">0 (GND)</text>
+<text x="890" y="989" class="pin-name">D</text>
+<text x="890" y="1035" class="pin-name">CE</text>
+<path d="M878 1046 L888 1053 L878 1060 Z" fill="none" stroke="#444437" stroke-width="1.3"/>
+<text x="893" y="1058" class="pin-name">C</text>
+<text x="890" y="1081" class="pin-name">R</text>
+<text x="1010" y="1002" class="pin-name" text-anchor="end">Q</text>
+<path d="M1028 997 H1080" class="wire net" marker-end="url(#a-net)"/>
+<text x="1090" y="1002" class="net-label">ex_payload[b]</text>
+
+<path d="M1380 1030 H1440" class="wire net" marker-end="url(#a-net)"/>
+<path d="M1380 1053 H1440" class="wire net" marker-end="url(#a-net)"/>
+<path d="M1380 1076 H1440" class="wire net" marker-end="url(#a-net)"/>
+<text x="1368" y="1035" class="net-label" text-anchor="end">ex_allowin</text>
+<text x="1368" y="1058" class="net-label" text-anchor="end">clk</text>
+<text x="1368" y="1081" class="net-label" text-anchor="end">rst</text>
+<text x="1460" y="989" class="pin-name">D</text>
+<text x="1460" y="1035" class="pin-name">CE</text>
+<path d="M1448 1046 L1458 1053 L1448 1060 Z" fill="none" stroke="#444437" stroke-width="1.3"/>
+<text x="1463" y="1058" class="pin-name">C</text>
+<text x="1460" y="1081" class="pin-name">R</text>
+<text x="1580" y="1002" class="pin-name" text-anchor="end">Q</text>
+<path d="M1598 997 H1650" class="wire net" marker-end="url(#a-net)"/>
+<text x="1660" y="1002" class="net-label">ex_valid</text>
+
+<rect x="408" y="982" width="4" height="4" class="pin"/>
+<rect x="408" y="1005" width="4" height="4" class="pin"/>
+<rect x="408" y="1028" width="4" height="4" class="pin"/>
+<rect x="408" y="1051" width="4" height="4" class="pin"/>
+<rect x="408" y="1074" width="4" height="4" class="pin"/>
+<rect x="534" y="1028" width="4" height="4" class="pin"/>
+<rect x="872" y="982" width="4" height="4" class="pin"/>
+<rect x="872" y="1028" width="4" height="4" class="pin"/>
+<rect x="872" y="1051" width="4" height="4" class="pin"/>
+<rect x="872" y="1074" width="4" height="4" class="pin"/>
+<rect x="1022" y="995" width="4" height="4" class="pin"/>
+<rect x="1442" y="982" width="4" height="4" class="pin"/>
+<rect x="1442" y="1028" width="4" height="4" class="pin"/>
+<rect x="1442" y="1051" width="4" height="4" class="pin"/>
+<rect x="1442" y="1074" width="4" height="4" class="pin"/>
+<rect x="1592" y="995" width="4" height="4" class="pin"/>
+<text x="473" y="1095" class="signal" font-size="12" text-anchor="middle">INIT=0x00004000</text>
+</g>
+
+<g id="mapping-legend" transform="translate(0 -150)">
+<path d="M55 1194 H100" class="wire data" marker-end="url(#a-data)"/>
+<text x="114" y="1200" class="small">Data / memory</text>
+<path d="M319 1194 H271" class="wire control" marker-end="url(#a-control)"/>
+<text x="332" y="1200" class="small">Control / status</text>
+<path d="M492 1194 H538" class="wire net" marker-end="url(#a-net)"/>
+<text x="551" y="1200" class="small">Primitive-level net</text>
+</g>
+</svg>
+
+
+

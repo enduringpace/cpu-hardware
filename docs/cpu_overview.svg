@@ -1,0 +1,236 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1840" height="1035" viewBox="0 0 1840 1035" role="img" aria-labelledby="title description" xml:lang="zh-CN">
+  <title id="title">LoongArch 32 位五级流水线 CPU 总体结构</title>
+  <desc id="description">单发射顺序流水线包括 IF 取指、ID 译码、EX 执行、MEM 访存、WB 写回。蓝色表示数据，灰色虚线表示反压，绿色表示从 EX、MEM、WB 到 ID 的前递，橙色表示 EX 产生的 PC 重定向和冲刷。同步指令存储器与同步数据存储器分离。EX 连接多周期乘除法单元，WB 通过写端口回写通用寄存器堆并输出退休记录。</desc>
+
+  <defs>
+    <style>
+      text { font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC", Arial, sans-serif; fill: #182b43; }
+      .title { font-size: 46px; font-weight: 700; }
+      .subtitle { font-size: 23px; fill: #4b6078; }
+      .stage-title { font-size: 27px; font-weight: 700; fill: #153f70; }
+      .body { font-size: 19px; font-weight: 500; }
+      .detail { font-size: 17px; fill: #4b6078; }
+      .unit-title { font-size: 23px; font-weight: 700; }
+      .small { font-size: 17px; }
+      .signal { font-family: Consolas, "Liberation Mono", monospace; font-size: 14px; font-weight: 600; }
+      .wire { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+      .data { stroke: #1764ae; stroke-width: 3; }
+      .pressure { stroke: #63758b; stroke-width: 2.5; stroke-dasharray: 5 5; }
+      .forward { stroke: #087b72; stroke-width: 2.6; }
+      .redirect { stroke: #aa531a; stroke-width: 2.8; }
+      .data-label { fill: #155a9f; }
+      .pressure-label { fill: #52657c; }
+      .signal.pressure-label { font-size: 12px; }
+      .forward-label { fill: #076960; }
+      .redirect-label { fill: #934316; }
+      .stage { fill: #ffffff; stroke: #abc5e2; stroke-width: 1.5; }
+      .stage-header { fill: #e6f0fc; }
+      .unit { fill: #ffffff; stroke: #c4d1df; stroke-width: 1.5; }
+      .divider { stroke: #dce5ef; stroke-width: 1; }
+    </style>
+    <marker id="arrow-data" viewBox="0 0 12 12" refX="10.8" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M1 0.8 L11.6 6 L1 11.2 Z" fill="#1764ae"/>
+    </marker>
+    <marker id="arrow-pressure" viewBox="0 0 12 12" refX="10.8" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M1 0.8 L11.6 6 L1 11.2 Z" fill="#63758b"/>
+    </marker>
+    <marker id="arrow-forward" viewBox="0 0 12 12" refX="10.8" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M1 0.8 L11.6 6 L1 11.2 Z" fill="#087b72"/>
+    </marker>
+    <marker id="arrow-redirect" viewBox="0 0 12 12" refX="10.8" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M1 0.8 L11.6 6 L1 11.2 Z" fill="#aa531a"/>
+    </marker>
+  </defs>
+
+  <rect width="1840" height="1035" fill="#f8fafd"/>
+  <text class="title" x="60" y="78">LoongArch 32 位五级流水线 CPU 总体结构</text>
+  <text class="subtitle" x="62" y="124">LA32 精简整数子集 · 40 条指令 · 单发射 · 顺序执行</text>
+
+  <g id="forwarding" aria-label="EX、MEM、WB 分别前递至 ID">
+    <text class="small forward-label" x="1153" y="195" text-anchor="middle">前递候选 · 每级提供 valid、gpr_we、rd、ready、data[31:0]</text>
+    <path class="wire forward" d="M1756 278 V216 H635 V275" marker-end="url(#arrow-forward)"/>
+    <path class="wire forward" d="M1396 278 V235 H656 V275" marker-end="url(#arrow-forward)"/>
+    <path class="wire forward" d="M1036 278 V254 H677 V275" marker-end="url(#arrow-forward)"/>
+  </g>
+
+  <g id="redirect-control" aria-label="分支从 EX 重定向取指并冲刷 ID">
+    <text class="small redirect-label" x="526" y="165" text-anchor="middle">EX 分支出级且跳转成立 · redirect、target_pc[31:0]</text>
+    <path class="wire" d="M824 208 V263" stroke="#f8fafd" stroke-width="10"/>
+    <path class="wire redirect" d="M824 278 V183 H198 V275" marker-end="url(#arrow-redirect)"/>
+    <path class="wire redirect" d="M533 183 V275" marker-end="url(#arrow-redirect)"/>
+    <circle cx="533" cy="183" r="3.8" fill="#aa531a"/>
+    <text class="small redirect-label" x="211" y="228">重定向 PC</text>
+    <text class="small redirect-label" x="211" y="253">丢弃队列与旧应答</text>
+    <text class="small redirect-label" x="547" y="228">冲刷 ID</text>
+  </g>
+
+  <g id="pipeline" aria-label="五个流水级">
+    <g id="if-stage" transform="translate(60 278)">
+      <rect class="stage" width="280" height="224" rx="16"/>
+      <path class="stage-header" d="M1 16 A15 15 0 0 1 16 1 H264 A15 15 0 0 1 279 16 V55 H1 Z"/>
+      <text class="stage-title" x="20" y="38">IF 取指</text>
+      <text class="body" x="20" y="86">PC / 顺序取指</text>
+      <text class="body" x="20" y="120">在途 PC 标签</text>
+      <text class="body" x="20" y="154">两项 FIFO · 信用控制</text>
+      <path class="divider" d="M20 176 H260"/>
+      <text class="detail" x="20" y="204">输出 PC、指令字</text>
+    </g>
+    <g id="id-stage" transform="translate(420 278)">
+      <rect class="stage" width="280" height="224" rx="16"/>
+      <path class="stage-header" d="M1 16 A15 15 0 0 1 16 1 H264 A15 15 0 0 1 279 16 V55 H1 Z"/>
+      <text class="stage-title" x="20" y="38">ID 译码</text>
+      <text class="body" x="20" y="86">指令译码 / 读取 GPR</text>
+      <text class="body" x="20" y="120">前递选择 · 最近生产者优先</text>
+      <text class="body" x="20" y="154">RAW 检测 / 控制发射</text>
+      <path class="divider" d="M20 176 H260"/>
+      <text class="detail" x="20" y="204">锁存操作数、立即数与控制</text>
+    </g>
+    <g id="ex-stage" transform="translate(780 278)">
+      <rect class="stage" width="280" height="224" rx="16"/>
+      <path class="stage-header" d="M1 16 A15 15 0 0 1 16 1 H264 A15 15 0 0 1 279 16 V55 H1 Z"/>
+      <text class="stage-title" x="20" y="38">EX 执行</text>
+      <text class="body" x="20" y="86">ALU / 有效地址计算</text>
+      <text class="body" x="20" y="120">分支判定 / 目标计算</text>
+      <text class="body" x="20" y="154">等待乘除法结果</text>
+      <path class="divider" d="M20 176 H260"/>
+      <text class="detail" x="20" y="204">输出结果、地址与访存控制</text>
+    </g>
+    <g id="mem-stage" transform="translate(1140 278)">
+      <rect class="stage" width="280" height="224" rx="16"/>
+      <path class="stage-header" d="M1 16 A15 15 0 0 1 16 1 H264 A15 15 0 0 1 279 16 V55 H1 Z"/>
+      <text class="stage-title" x="20" y="38">MEM 访存</text>
+      <text class="body" x="20" y="86">Load 等待读应答</text>
+      <text class="body" x="20" y="120">Store 握手时写入</text>
+      <text class="body" x="20" y="154">访存结果选择 / ALU 直通</text>
+      <path class="divider" d="M20 176 H260"/>
+      <text class="detail" x="20" y="204">输出写回值与退休信息</text>
+    </g>
+    <g id="wb-stage" transform="translate(1500 278)">
+      <rect class="stage" width="280" height="224" rx="16"/>
+      <path class="stage-header" d="M1 16 A15 15 0 0 1 16 1 H264 A15 15 0 0 1 279 16 V55 H1 Z"/>
+      <text class="stage-title" x="20" y="38">WB 写回</text>
+      <text class="body" x="20" y="86">按程序顺序退休</text>
+      <text class="body" x="20" y="120">GPR 单端口写回</text>
+      <text class="body" x="20" y="154">生成退休 Trace</text>
+      <path class="divider" d="M20 176 H260"/>
+      <text class="detail" x="20" y="204">wb_allowin = 1 · 每拍可接收</text>
+    </g>
+
+    <g aria-label="级间数据和有效传输">
+      <path class="wire data" d="M342 383 H415" marker-end="url(#arrow-data)"/>
+      <path class="wire data" d="M702 383 H775" marker-end="url(#arrow-data)"/>
+      <path class="wire data" d="M1062 383 H1135" marker-end="url(#arrow-data)"/>
+      <path class="wire data" d="M1422 383 H1495" marker-end="url(#arrow-data)"/>
+      <g fill="#ffffff" stroke="#1764ae" stroke-width="2">
+        <rect x="374" y="376" width="12" height="14" rx="2"/>
+        <rect x="734" y="376" width="12" height="14" rx="2"/>
+        <rect x="1094" y="376" width="12" height="14" rx="2"/>
+        <rect x="1454" y="376" width="12" height="14" rx="2"/>
+      </g>
+      <text class="signal data-label" x="380" y="367" text-anchor="middle">if_pop</text>
+      <text class="signal data-label" x="740" y="367" text-anchor="middle">id_fire</text>
+      <text class="signal data-label" x="1100" y="367" text-anchor="middle">ex_fire</text>
+      <text class="signal data-label" x="1460" y="367" text-anchor="middle">mem_fire</text>
+      <text class="signal data-label" x="380" y="409" text-anchor="middle">IF/ID</text>
+      <text class="signal data-label" x="740" y="409" text-anchor="middle">ID/EX</text>
+      <text class="signal data-label" x="1100" y="409" text-anchor="middle">EX/MEM</text>
+      <text class="signal data-label" x="1460" y="409" text-anchor="middle">MEM/WB</text>
+    </g>
+    <g aria-label="allowin 从下游传向上游">
+      <path class="wire pressure" d="M418 465 H344" marker-end="url(#arrow-pressure)"/>
+      <path class="wire pressure" d="M778 465 H704" marker-end="url(#arrow-pressure)"/>
+      <path class="wire pressure" d="M1138 465 H1064" marker-end="url(#arrow-pressure)"/>
+      <path class="wire pressure" d="M1498 465 H1424" marker-end="url(#arrow-pressure)"/>
+      <text class="signal pressure-label" x="380" y="447" text-anchor="middle">id_allowin</text>
+      <text class="signal pressure-label" x="740" y="447" text-anchor="middle">ex_allowin</text>
+      <text class="signal pressure-label" x="1100" y="447" text-anchor="middle">mem_allowin</text>
+      <text class="signal pressure-label" x="1460" y="447" text-anchor="middle">wb_allowin</text>
+    </g>
+  </g>
+
+  <g id="unit-connections" aria-label="各流水级和独立模块的连接">
+    <path class="wire data" d="M171 503 V603" marker-end="url(#arrow-data)"/>
+    <path class="wire data" d="M531 503 V603" marker-end="url(#arrow-data)"/>
+    <path class="wire data" d="M891 503 V603" marker-end="url(#arrow-data)"/>
+    <path class="wire data" d="M1251 503 V603" marker-end="url(#arrow-data)"/>
+    <path class="wire data" d="M1640 503 V603" marker-end="url(#arrow-data)"/>
+    <path class="wire data" d="M229 606 V507" marker-end="url(#arrow-data)"/>
+    <path class="wire data" d="M589 606 V507" marker-end="url(#arrow-data)"/>
+    <path class="wire data" d="M949 606 V507" marker-end="url(#arrow-data)"/>
+    <path class="wire data" d="M1309 606 V507" marker-end="url(#arrow-data)"/>
+    <text class="signal data-label" x="159" y="543" text-anchor="end">req_addr</text>
+    <text class="signal data-label" x="159" y="567" text-anchor="end">req_valid</text>
+    <text class="signal data-label" x="241" y="531">req_ready</text>
+    <text class="signal data-label" x="241" y="555">rsp_valid</text>
+    <text class="signal data-label" x="241" y="579">rsp_instr</text>
+    <text class="small data-label" x="520" y="559" text-anchor="end">读地址 ×2</text>
+    <text class="small data-label" x="601" y="559">读值 ×2</text>
+    <text class="signal data-label" x="879" y="531" text-anchor="end">req_valid</text>
+    <text class="signal data-label" x="879" y="555" text-anchor="end">op, A, B</text>
+    <text class="signal data-label" x="879" y="579" text-anchor="end">rsp_ready</text>
+    <text class="signal data-label" x="961" y="531">req_ready</text>
+    <text class="signal data-label" x="961" y="555">rsp_valid</text>
+    <text class="signal data-label" x="961" y="579">rsp_data</text>
+    <text class="signal data-label" x="1239" y="526" text-anchor="end">req_valid</text>
+    <text class="signal data-label" x="1239" y="546" text-anchor="end">addr, we</text>
+    <text class="signal data-label" x="1239" y="566" text-anchor="end">wdata, wstrb</text>
+    <text class="signal data-label" x="1239" y="586" text-anchor="end">rsp_ready</text>
+    <text class="signal data-label" x="1321" y="531">req_ready</text>
+    <text class="signal data-label" x="1321" y="555">rsp_valid</text>
+    <text class="signal data-label" x="1321" y="579">rsp_rdata</text>
+    <text class="small data-label" x="1654" y="559">退休记录</text>
+  </g>
+
+  <g id="support-units" aria-label="独立存储器、寄存器堆、乘除法与观察模块">
+    <g id="instruction-memory" transform="translate(60 607)">
+      <rect class="unit" width="280" height="139" rx="14"/>
+      <text class="unit-title" x="20" y="40">IMEM · 指令存储器</text>
+      <text class="detail" x="20" y="76">独立同步 BRAM</text>
+      <text class="detail" x="20" y="105">32 位地址 · 次拍返回指令字</text>
+    </g>
+    <g id="register-file" transform="translate(420 607)">
+      <rect class="unit" width="280" height="139" rx="14"/>
+      <text class="unit-title" x="20" y="40">GPR · 通用寄存器堆</text>
+      <text class="detail" x="20" y="76">32 × 32 位 · r0 恒为零</text>
+      <text class="detail" x="20" y="105">两组合读口 · 一同步写口</text>
+    </g>
+    <g id="multiply-divide" transform="translate(780 607)">
+      <rect class="unit" width="280" height="139" rx="14"/>
+      <text class="unit-title" x="20" y="40">MDU · 乘法器与除法器</text>
+      <text class="detail" x="20" y="76">各迭代 32 轮 · 请求仅发一次</text>
+      <text class="detail" x="20" y="105">保持 32 位结果直到响应握手</text>
+    </g>
+    <g id="data-memory" transform="translate(1140 607)">
+      <rect class="unit" width="280" height="139" rx="14"/>
+      <text class="unit-title" x="20" y="40">DMEM · 数据存储器</text>
+      <text class="detail" x="20" y="76">独立同步 BRAM · 字访问</text>
+      <text class="detail" x="20" y="105">单读事务在途 · 写请求无应答</text>
+    </g>
+    <g id="retirement-monitor" transform="translate(1500 607)">
+      <rect class="unit" width="280" height="139" rx="14"/>
+      <text class="unit-title" x="20" y="40">执行观测</text>
+      <text class="detail" x="20" y="76">退休 Trace · 板级测试签名</text>
+      <text class="detail" x="20" y="105">各级事件 → 周期与停顿计数</text>
+    </g>
+  </g>
+
+  <g id="writeback" aria-label="WB 向 GPR 写入目的寄存器和 32 位数据">
+    <path class="wire data" d="M1781 429 H1806 V815 H560 V750" marker-end="url(#arrow-data)"/>
+    <text class="small data-label" x="1179" y="799" text-anchor="middle">寄存器写回 · 写使能、rd[4:0]、写回数据[31:0]</text>
+  </g>
+
+  <g id="legend" aria-label="连线图例与级间控制条件">
+    <path class="divider" d="M60 867 H1780"/>
+    <path class="wire data" d="M62 909 H114" marker-end="url(#arrow-data)"/>
+    <text class="small" x="130" y="915">数据通路</text>
+    <path class="wire pressure" d="M316 909 H264" marker-end="url(#arrow-pressure)"/>
+    <text class="small" x="333" y="915">反压（allowin）</text>
+    <path class="wire forward" d="M536 909 H588" marker-end="url(#arrow-forward)"/>
+    <text class="small" x="604" y="915">数据前递</text>
+    <path class="wire redirect" d="M764 909 H816" marker-end="url(#arrow-redirect)"/>
+    <text class="small" x="832" y="915">重定向与冲刷</text>
+    <text class="small pressure-label" x="1780" y="915" text-anchor="end">内核与存储适配共享 clk / rst</text>
+    <text class="small" x="60" y="967">级间传输 · 本级有效且就绪，下一级允许接收，且本级未被复位或冲刷。</text>
+    <text class="small" x="1780" y="967" text-anchor="end">ID 逐源优先查找 · EX &gt; MEM &gt; WB &gt; GPR</text>
+  </g>
+</svg>

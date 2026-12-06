@@ -1,0 +1,202 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2350" height="1400" viewBox="0 0 2350 1400" role="img" aria-labelledby="title desc" xml:lang="en">
+<title id="title">LoongArch LA32 · Five-Stage CPU RTL Schematic</title>
+<desc id="desc">Project RTL drawing with orthogonal data and control nets. It covers the five pipeline stages, two-entry fetch FIFO, independent instruction and data memories, EX branch handling, three forwarding paths, and iterative multiply and divide.</desc>
+<defs>
+<style>
+text{font-family:"Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#191d23}
+.title{font-size:43px;font-weight:700}.subtitle{font-size:18px;fill:#4f5867}.frame-title{font-size:19px;font-weight:700}
+.unit-name{font-size:20px;font-weight:700}.note{font-size:17px}.small{font-size:15px}.blue{fill:#284b88}
+.signal,.wire-caption,.reg-port{font-family:Consolas,"Microsoft YaHei UI",monospace}.signal,.reg-port{font-size:14px}.wire-caption{font-size:16px}
+.reg-name{font-family:Consolas,monospace;font-size:17px;font-weight:700;fill:#fff}.stage-name{font-size:19px;font-weight:650}
+.frame{fill:#fff;stroke:#737b88;stroke-width:1.35}.side-frame{fill:#fafbfc;stroke:#737b88;stroke-width:1.35}
+.unit{fill:#fff;stroke:#1f2329;stroke-width:2}.control-box{fill:#f5f8fd;stroke:#284b88;stroke-width:1.8}
+.rule{stroke:#aab1ba;stroke-width:1.15}.blue-rule{stroke:#a2b4cf;stroke-width:1.15}.top-rule{stroke:#20242c;stroke-width:1.5}
+.reg-body{fill:#f1f2f4;stroke:#20242c;stroke-width:1.9}.reg-cap{fill:#20242c}.reg-rule{stroke:#c3c7cf;stroke-width:1.05}
+.wire{fill:none;stroke-linecap:round;stroke-linejoin:round}.data{stroke:#181c21;stroke-width:2.35}
+.control{stroke:#284b88;stroke-width:2;stroke-dasharray:7 5}.stage-strip{fill:#f1f2f4;stroke:#767c84;stroke-width:1.35}
+</style>
+<marker id="data-arrow" viewBox="0 0 12 12" refX="10.9" refY="6" markerWidth="11.8" markerHeight="11.8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.9 L11.7 6 L1 11.1 Z" fill="#181c21"/></marker><marker id="control-arrow" viewBox="0 0 12 12" refX="10.9" refY="6" markerWidth="11.8" markerHeight="11.8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0.9 L11.7 6 L1 11.1 Z" fill="#284b88"/></marker>
+</defs>
+<rect width="2350" height="1400" fill="#fff"/>
+<text x="48" y="68" class="title" text-anchor="start">LoongArch LA32 · Five-Stage CPU RTL Schematic</text>
+<text x="51" y="106" class="subtitle" text-anchor="start">40 instructions · Single issue · In order</text>
+<path d="M1448 53 H1505" class="wire data" marker-end="url(#data-arrow)"/><text x="1521" y="59" class="small" text-anchor="start">Data / address</text>
+<path d="M1653 53 H1710" class="wire control" marker-end="url(#control-arrow)"/><text x="1726" y="59" class="small" text-anchor="start">Control / status</text>
+<rect x="1881" y="40" width="18" height="25" class="reg-body"/><text x="1910" y="59" class="small" text-anchor="start">Pipeline register</text>
+<line x1="1463" y1="87" x2="1491" y2="87" class="top-rule"/><line x1="1477" y1="74" x2="1477" y2="101" class="top-rule"/><text x="1507" y="93" class="small" text-anchor="start">No connection</text>
+<line x1="1670" y1="87" x2="1698" y2="87" class="top-rule"/><line x1="1684" y1="74" x2="1684" y2="101" class="top-rule"/><circle cx="1684" cy="87" r="4.4" fill="#181c21"/><text x="1714" y="93" class="small" text-anchor="start">Junction</text>
+<line x1="48" y1="125" x2="2302" y2="125" class="top-rule"/>
+<rect x="48" y="149" width="2022" height="1147" class="frame"/><rect x="2090" y="149" width="212" height="1147" class="side-frame"/>
+<text x="64" y="177" class="frame-title" text-anchor="start">CPU core and on-chip memories</text><text x="2196" y="177" class="frame-title" text-anchor="middle">Board interfaces</text><line x1="2090" y1="190" x2="2302" y2="190" class="rule"/>
+<g id="nets"><path d="M146 490 H170" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M255 490 H267 V390 H281" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M357 390 H373 V349 H112 V460" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M267 490 V563 H122 V657" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M267 563 H335 V611" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M240 748 H276" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M403 663 H412 V389 H425" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M403 723 H419 V533 H425" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M403 794 H410 V815 H425" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M510 389 H885" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M510 533 H530 V478 H544" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M631 512 V608" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M734 661 H763" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M695 465 H868 V471 H885" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M850 628 H885" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M695 503 H748 V724 H885" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M809 972 H853 V815 H885" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M798 927 V695" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M973 389 H1010" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M973 628 H991 V419 H1010" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M973 471 H1029 V599" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M991 628 V553 H1065" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M991 628 H1012" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1057 628 H1064" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1212 600 H1247" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1268 385 H1284 V566" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M991 628 V724 H1361" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M973 815 H1008 V801 H1042" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M991 628 V783 H1042" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1240 825 H1265 V649" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1310 604 H1361" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M973 389 H992 V468 H1350 V389 H1361" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M973 724 H984 V842 H1361" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1450 604 H1691" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1477 604 V456 H1490" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1558 528 V655" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1450 724 H1490" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1610 528 V655" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M1635 655 V529" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M1669 748 H1721 V647" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1645 489 H1675 V585 H1690" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M1750 604 H1776" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1450 389 H1776" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1450 842 H1776" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1645 503 H1678 V874 H1776" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M1866 604 H1884" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1866 389 H1969 V509" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1866 842 H1916 V715" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1866 874 H1943 V715" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M2048 586 H2101" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M2101 354 H2058" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M2048 675 H2076 V807 H2101" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M1162 306 V207 H76 V476 H83" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1203 306 V244 H67 V559 H117 V532" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M350 244 V610" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M469 244 V324" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M1338 604 V1064 H697 V1039" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1761 604 V1090 H655 V1039" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M2000 714 V1116 H612 V1039" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M2028 714 V1162 H611 V795" class="wire data" marker-end="url(#data-arrow)"/>
+<path d="M1968 714 V1189 H572 V795" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M510 952 H411" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M1362 952 H974" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M1778 952 H1450" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M1884 952 H1866" class="wire control" marker-end="url(#control-arrow)"/>
+<circle cx="267" cy="490" r="4.4" fill="#181c21"/>
+<circle cx="267" cy="563" r="4.4" fill="#181c21"/>
+<circle cx="991" cy="628" r="4.4" fill="#181c21"/>
+<circle cx="992" cy="389" r="4.4" fill="#181c21"/>
+<circle cx="991" cy="724" r="4.4" fill="#181c21"/>
+<circle cx="1477" cy="604" r="4.4" fill="#181c21"/>
+<circle cx="1338" cy="604" r="4.4" fill="#181c21"/>
+<circle cx="1761" cy="604" r="4.4" fill="#181c21"/>
+<circle cx="350" cy="244" r="4.4" fill="#284b88"/>
+<circle cx="469" cy="244" r="4.4" fill="#284b88"/></g>
+<g id="if">
+<rect x="170" y="450" width="85" height="80" class="unit"/><text x="212.5" y="485" class="unit-name" text-anchor="middle">PC</text><line x1="183" y1="498" x2="242" y2="498" class="rule"/><path d="M84 452 L146 471 V512 L84 532 Z" class="unit"/>
+<text x="111" y="494" class="signal" text-anchor="middle">MUX</text><text x="112" y="438" class="small" text-anchor="middle">PC select</text>
+<path d="M282 356 L357 374 V406 L282 424 Z" class="unit"/>
+<text x="316" y="395" class="unit-name" text-anchor="middle">+4</text>
+<rect x="76" y="659" width="164" height="158" class="unit"/><text x="158" y="694" class="unit-name" text-anchor="middle">Sync IMEM</text><line x1="89" y1="707" x2="227" y2="707" class="rule"/><text x="158" y="757" class="small" text-anchor="middle">1-cycle read</text><rect x="278" y="612" width="125" height="219" class="control-box"/><text x="340.5" y="647" class="unit-name" text-anchor="middle">Fetch FIFO</text><line x1="291" y1="660" x2="390" y2="660" class="blue-rule"/><text x="340.5" y="686" class="note" text-anchor="middle">2 entries</text><text x="340" y="805" class="signal blue" text-anchor="middle">pending</text>
+<text x="84" y="908" class="signal" text-anchor="start">Reset PC = 0x1c000000</text><path d="M176 817 V851 H342 V832" class="wire control" marker-end="url(#control-arrow)"/><text x="254" y="845" class="signal blue" text-anchor="middle">rsp_valid</text>
+<path d="M278 757 H254 V833 H102 V817" class="wire control" marker-end="url(#control-arrow)"/><text x="138" y="849" class="signal blue" text-anchor="middle">req_valid</text>
+</g>
+<g id="id">
+<rect x="546" y="412" width="149" height="100" class="unit"/><text x="620.5" y="447" class="unit-name" text-anchor="middle">Decode</text><line x1="559" y1="460" x2="682" y2="460" class="rule"/><rect x="555" y="610" width="179" height="185" class="unit"/><text x="644.5" y="645" class="unit-name" text-anchor="middle">GPR</text><line x1="568" y1="658" x2="721" y2="658" class="rule"/><text x="644.5" y="684" class="note" text-anchor="middle">32 × 32 · 2R1W</text><path d="M764 577 L850 598 V673 L764 694 Z" class="unit"/>
+<text x="807" y="642" class="signal" text-anchor="middle">SRC MUX</text><rect x="549" y="928" width="260" height="111" class="control-box"/><text x="679" y="963" class="unit-name" text-anchor="middle">RAW / FWD</text><line x1="562" y1="976" x2="796" y2="976" class="blue-rule"/><text x="679" y="1002" class="note" text-anchor="middle">EX &gt; MEM &gt; WB &gt; GPR</text>
+</g>
+<g id="ex">
+<rect x="1011" y="306" width="257" height="140" class="control-box"/><text x="1139.5" y="341" class="unit-name" text-anchor="middle">Branch / Target</text><line x1="1024" y1="354" x2="1255" y2="354" class="blue-rule"/><text x="1139.5" y="380" class="note" text-anchor="middle">Base: PC / rj</text><text x="1139.5" y="404" class="small" text-anchor="middle">Link: pc + 4</text><path d="M1012 599 L1057 611 V645 L1012 659 Z" class="unit"/>
+<text x="1033" y="632" class="signal" text-anchor="middle">B</text>
+<path d="M1066 514 L1212 565 V636 L1066 687 V633 L1084 604 L1066 576 Z" class="unit"/>
+<text x="1144" y="590" class="unit-name" text-anchor="middle">ALU</text><path d="M1247 566 L1310 585 V623 L1247 650 Z" class="unit"/>
+<text x="1276" y="603" class="signal" text-anchor="middle">Result</text><text x="1276" y="625" class="signal" text-anchor="middle">MUX</text>
+<rect x="1043" y="765" width="197" height="149" class="unit"/><text x="1141.5" y="800" class="unit-name" text-anchor="middle">Mul / Div</text><line x1="1056" y1="813" x2="1227" y2="813" class="rule"/><text x="1141.5" y="839" class="note" text-anchor="middle">32 iterations</text></g>
+<g id="mem">
+<rect x="1490" y="398" width="155" height="130" class="control-box"/><text x="1567.5" y="433" class="unit-name" text-anchor="middle">MEM Control</text><line x1="1503" y1="446" x2="1632" y2="446" class="blue-rule"/><text x="1567.5" y="472" class="note" text-anchor="middle">load_pending</text><rect x="1490" y="657" width="179" height="174" class="unit"/><text x="1579.5" y="692" class="unit-name" text-anchor="middle">Sync DMEM</text><line x1="1503" y1="705" x2="1656" y2="705" class="rule"/><text x="1579.5" y="731" class="note" text-anchor="middle">Word access</text><text x="1579.5" y="755" class="small" text-anchor="middle">One read in flight</text><path d="M1691 565 L1750 585 V625 L1691 647 Z" class="unit"/>
+<text x="1717" y="604" class="signal" text-anchor="middle">WB data</text><text x="1717" y="624" class="signal" text-anchor="middle">MUX</text>
+</g>
+<g id="wb">
+<rect x="1884" y="511" width="164" height="203" class="unit"/><text x="1966" y="546" class="unit-name" text-anchor="middle">Retire / WB</text><line x1="1897" y1="559" x2="2035" y2="559" class="rule"/></g>
+<g id="board">
+<rect x="2102" y="290" width="189" height="119" class="unit"/><text x="2196.5" y="325" class="unit-name" text-anchor="middle">Clock / Reset</text><line x1="2115" y1="338" x2="2278" y2="338" class="rule"/><rect x="2102" y="523" width="189" height="142" class="unit"/><text x="2196.5" y="558" class="unit-name" text-anchor="middle">Retirement</text><line x1="2115" y1="571" x2="2278" y2="571" class="rule"/><text x="2196.5" y="597" class="note" text-anchor="middle">PC / instr / next_pc</text><text x="2196.5" y="645" class="small" text-anchor="middle">Test signature</text>
+<rect x="2102" y="751" width="189" height="129" class="unit"/><text x="2196.5" y="786" class="unit-name" text-anchor="middle">Counters</text><line x1="2115" y1="799" x2="2278" y2="799" class="rule"/><text x="2196.5" y="825" class="note" text-anchor="middle">Cycles / retire / stalls</text></g>
+<g id="pipeline-register-fields">
+<g id="reg-if-id"><rect x="426" y="326" width="84" height="580" class="reg-body"/><rect x="426" y="326" width="84" height="34" class="reg-cap"/><text x="468" y="349" class="reg-name" text-anchor="middle">IF/ID</text><line x1="426" y1="353" x2="510" y2="353" class="reg-rule"/><text x="468" y="384" class="reg-port" text-anchor="middle">PC[31:0]</text><line x1="426" y1="500" x2="510" y2="500" class="reg-rule"/><text x="468" y="531" class="reg-port" text-anchor="middle">instr[31:0]</text><line x1="426" y1="783" x2="510" y2="783" class="reg-rule"/><text x="468" y="814" class="reg-port" text-anchor="middle">id_valid</text><path d="M461 906 l7 -8 l7 8" class="wire data"/><text x="468" y="931" class="signal blue" text-anchor="middle">if_pop</text></g>
+<g id="reg-id-ex"><rect x="887" y="326" width="86" height="580" class="reg-body"/><rect x="887" y="326" width="86" height="34" class="reg-cap"/><text x="930" y="349" class="reg-name" text-anchor="middle">ID/EX</text><line x1="887" y1="353" x2="973" y2="353" class="reg-rule"/><text x="930" y="384" class="reg-port" text-anchor="middle">PC / instr</text><line x1="887" y1="439" x2="973" y2="439" class="reg-rule"/><text x="930" y="470" class="reg-port" text-anchor="middle">imm / ctl</text><line x1="887" y1="595" x2="973" y2="595" class="reg-rule"/><text x="930" y="626" class="reg-port" text-anchor="middle">A / B</text><line x1="887" y1="690" x2="973" y2="690" class="reg-rule"/><text x="930" y="721" class="reg-port" text-anchor="middle">rd / we</text><line x1="887" y1="782" x2="973" y2="782" class="reg-rule"/><text x="930" y="813" class="reg-port" text-anchor="middle">ex_valid</text><path d="M923 906 l7 -8 l7 8" class="wire data"/><text x="930" y="931" class="signal blue" text-anchor="middle">id_fire</text></g>
+<g id="reg-ex-mem"><rect x="1362" y="326" width="88" height="580" class="reg-body"/><rect x="1362" y="326" width="88" height="34" class="reg-cap"/><text x="1406" y="349" class="reg-name" text-anchor="middle">EX/MEM</text><line x1="1362" y1="353" x2="1450" y2="353" class="reg-rule"/><text x="1406" y="384" class="reg-port" text-anchor="middle">PC / trace</text><line x1="1362" y1="571" x2="1450" y2="571" class="reg-rule"/><text x="1406" y="602" class="reg-port" text-anchor="middle">result</text><text x="1406" y="621" class="reg-port" text-anchor="middle">or addr</text><line x1="1362" y1="691" x2="1450" y2="691" class="reg-rule"/><text x="1406" y="722" class="reg-port" text-anchor="middle">store_data</text><line x1="1362" y1="810" x2="1450" y2="810" class="reg-rule"/><text x="1406" y="841" class="reg-port" text-anchor="middle">rd / we</text><text x="1406" y="860" class="reg-port" text-anchor="middle">mem_op</text><line x1="1362" y1="862" x2="1450" y2="862" class="reg-rule"/><text x="1406" y="893" class="reg-port" text-anchor="middle">mem_valid</text><path d="M1399 906 l7 -8 l7 8" class="wire data"/><text x="1406" y="931" class="signal blue" text-anchor="middle">ex_fire</text></g>
+<g id="reg-mem-wb"><rect x="1778" y="326" width="88" height="580" class="reg-body"/><rect x="1778" y="326" width="88" height="34" class="reg-cap"/><text x="1822" y="349" class="reg-name" text-anchor="middle">MEM/WB</text><line x1="1778" y1="353" x2="1866" y2="353" class="reg-rule"/><text x="1822" y="384" class="reg-port" text-anchor="middle">PC / trace</text><line x1="1778" y1="571" x2="1866" y2="571" class="reg-rule"/><text x="1822" y="602" class="reg-port" text-anchor="middle">wb_data</text><line x1="1778" y1="810" x2="1866" y2="810" class="reg-rule"/><text x="1822" y="841" class="reg-port" text-anchor="middle">rd / we</text><text x="1822" y="860" class="reg-port" text-anchor="middle">store meta</text><line x1="1778" y1="862" x2="1866" y2="862" class="reg-rule"/><text x="1822" y="893" class="reg-port" text-anchor="middle">wb_valid</text><path d="M1815 906 l7 -8 l7 8" class="wire data"/><text x="1822" y="931" class="signal blue" text-anchor="middle">mem_fire</text></g>
+</g>
+<g id="handshake-nets">
+<path d="M510 815 H534 V969 H548" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M1450 874 H1470 V510 H1490" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M1305 881 H1361" class="wire control" marker-end="url(#control-arrow)"/>
+<path d="M208 817 V881 H309 V832" class="wire control" marker-end="url(#control-arrow)"/>
+<text x="298" y="874" class="signal blue" text-anchor="end">req_ready</text>
+<text x="866" y="805" class="signal blue" text-anchor="middle">id_fire</text>
+<text x="1309" y="868" class="signal blue">ex_fire</text>
+<text x="1725" y="862" class="signal blue" text-anchor="middle">mem_fire</text>
+</g>
+<g id="captions"><text x="612" y="196" class="signal" text-anchor="middle">target_pc[31:0]</text>
+<text x="749" y="235" class="signal blue" text-anchor="middle">redirect = ex_fire &amp;&amp; ex_is_branch &amp;&amp; ex_taken</text>
+<text x="151" y="474" class="signal" text-anchor="start">pc_d</text>
+<text x="263" y="478" class="signal" text-anchor="start">pc_q</text>
+<text x="217" y="556" class="signal" text-anchor="middle">i_req_addr[31:0]</text>
+<text x="328" y="594" class="signal" text-anchor="middle">req_pc[31:0]</text>
+<text x="251" y="739" class="signal" text-anchor="start">instr</text>
+
+
+
+<text x="602" y="379" class="small" text-anchor="start">pc / instr</text>
+<text x="536" y="528" class="signal" text-anchor="start">instr</text>
+<text x="632" y="571" class="signal" text-anchor="middle">raddr_a / raddr_b</text>
+
+<text x="813" y="456" class="signal" text-anchor="middle">imm / ctl</text>
+<text x="841" y="713" class="signal" text-anchor="middle">rd / we</text>
+
+<text x="1004" y="617" class="signal" text-anchor="start">B</text>
+<text x="1033" y="592" class="signal" text-anchor="middle">imm32</text>
+<text x="1005" y="544" class="signal" text-anchor="start">A</text>
+<text x="1125" y="463" class="small" text-anchor="middle">pc / instr</text>
+<text x="1118" y="713" class="small" text-anchor="middle">store_data = B</text>
+<text x="1274" y="822" class="signal" text-anchor="start">rsp_data[31:0]</text>
+<text x="1017" y="763" class="signal" text-anchor="start">A / B / op</text>
+<text x="1009" y="792" class="signal blue">req</text>
+<text x="1330" y="592" class="signal" text-anchor="middle">result</text>
+<text x="1503" y="380" class="small" text-anchor="start">pc / instr / next_pc</text>
+<text x="1528" y="592" class="small" text-anchor="start">ex_result</text>
+<text x="1501" y="643" class="signal" text-anchor="start">addr[31:0]</text><text x="1599" y="555" class="signal blue" text-anchor="end">d_req</text><text x="1644" y="555" class="signal blue">d_rsp</text>
+<text x="1695" y="738" class="signal" text-anchor="middle">rdata</text>
+<text x="1934" y="830" class="signal" text-anchor="start">rd / we</text>
+<text x="2066" y="572" class="signal" text-anchor="middle">trace</text>
+<text x="2060" y="339" class="signal blue" text-anchor="end">clk / rst</text>
+<text x="1160" y="1054" class="wire-caption" text-anchor="middle">FWD_EX</text>
+<text x="1160" y="1080" class="wire-caption" text-anchor="middle">FWD_MEM</text>
+<text x="1160" y="1106" class="wire-caption" text-anchor="middle">FWD_WB</text>
+<text x="1350" y="1152" class="wire-caption" text-anchor="middle">GPR write · rd[4:0] / data[31:0]</text>
+<text x="1350" y="1180" class="wire-caption blue" text-anchor="middle">wb_we</text>
+<text x="460" y="977" class="signal blue" text-anchor="middle">id_allowin</text>
+<text x="1168" y="940" class="signal blue" text-anchor="middle">ex_allowin</text>
+<text x="1614" y="940" class="signal blue" text-anchor="middle">mem_allowin</text>
+<text x="1874" y="976" class="signal blue" text-anchor="middle">wb_allowin = 1</text></g>
+<g id="contract">
+<line x1="67" y1="1223" x2="2050" y2="1223" class="rule"/>
+<text x="70" y="1255" class="small" text-anchor="start">Control: valid / ready_go / allowin · Payload enable: fire</text>
+<text x="2050" y="1255" class="small" text-anchor="end">FWD: valid / we / rd / ready / data[31:0]</text>
+</g>
+<g id="stage-strip">
+<rect x="48" y="1320" width="462" height="42" class="stage-strip"/><text x="279" y="1347" class="stage-name" text-anchor="middle">IF · Fetch</text><rect x="527" y="1320" width="447" height="42" class="stage-strip"/><text x="750.5" y="1347" class="stage-name" text-anchor="middle">ID · Decode</text><rect x="991" y="1320" width="460" height="42" class="stage-strip"/><text x="1221" y="1347" class="stage-name" text-anchor="middle">EX · Execute</text><rect x="1468" y="1320" width="399" height="42" class="stage-strip"/><text x="1667.5" y="1347" class="stage-name" text-anchor="middle">MEM · Memory</text><rect x="1884" y="1320" width="186" height="42" class="stage-strip"/><text x="1977" y="1347" class="stage-name" text-anchor="middle">WB · Writeback</text>
+<text x="2196" y="1347" class="small" text-anchor="middle">Project design draft</text>
+</g>
+</svg>
