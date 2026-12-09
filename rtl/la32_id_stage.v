@@ -2,7 +2,7 @@
 `include "la32_pipeline.vh"
 
 module la32_id_stage #(
-    parameter integer ISA_LEVEL = 40,
+    parameter integer ISA_LEVEL = 56,
     parameter integer FORWARD_EN = 1
 ) (
     input  wire        clk,
@@ -38,7 +38,9 @@ module la32_id_stage #(
     wire [31:0] imm;
     wire [3:0] alu_op, branch_op;
     wire alu_a_pc, alu_b_imm;
-    wire [1:0] mem_op;
+    wire [3:0] mem_op, sys_op;
+    wire [3:0] issue_sys = (ISA_LEVEL < 56) ? sys_op :
+                          (pc[1:0] != 0) ? `LA32_SYS_ADEF : !legal ? `LA32_SYS_INE : sys_op;
     wire mdu_en;
     wire [2:0] mdu_op;
 
@@ -51,7 +53,7 @@ module la32_id_stage #(
         .instr(instr), .legal(legal), .use_a(use_a), .use_b(use_b),
         .ra(ra), .rb(rb), .rd(rd), .gpr_we(gpr_we), .imm(imm),
         .alu_op(alu_op), .alu_a_pc(alu_a_pc), .alu_b_imm(alu_b_imm),
-        .branch_op(branch_op), .mem_op(mem_op), .mdu_en(mdu_en), .mdu_op(mdu_op)
+        .branch_op(branch_op), .mem_op(mem_op), .sys_op(sys_op), .mdu_en(mdu_en), .mdu_op(mdu_op)
     );
 
     la32_forward #(.FORWARD_EN(FORWARD_EN)) forward_a (
@@ -70,8 +72,7 @@ module la32_id_stage #(
     assign id_fire = !rst && !redirect && valid && ready_go && ex_allowin;
     assign id_payload = {pc, instr, source_a, source_b, imm, rd, gpr_we && legal,
                          alu_op, alu_a_pc, alu_b_imm,
-                         legal ? branch_op : 4'd0, legal ? mem_op : 2'd0,
-                         mdu_en && legal, mdu_op};
+                         branch_op, mem_op, mdu_en && legal, mdu_op, issue_sys};
 
     assign raw_wait = !rst && !redirect && valid && !ready_go;
     assign raw_stall = raw_wait && ex_allowin;
@@ -93,7 +94,7 @@ module la32_id_stage #(
 `ifndef SYNTHESIS
     always @(posedge clk) begin
         // Illegal placeholders from speculative, flushed fetches are harmless.
-        if (id_fire && (legal !== 1'b1))
+        if (ISA_LEVEL < 56 && id_fire && (legal !== 1'b1))
             $fatal(1, "Illegal LA32 instruction %08x at PC %08x (ISA_LEVEL=%0d)",
                    instr, pc, ISA_LEVEL);
     end

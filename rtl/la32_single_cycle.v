@@ -32,7 +32,7 @@ module la32_single_cycle #(
     wire [4:0] ra, rb, rd;
     wire [31:0] register_a, register_b, imm;
     wire [3:0] alu_op, branch_op;
-    wire [1:0] mem_op;
+    wire [3:0] mem_op;
     wire alu_a_pc, alu_b_imm, gpr_we;
     wire [31:0] alu_result, next_pc;
 
@@ -50,7 +50,7 @@ module la32_single_cycle #(
         .alu_a_pc(alu_a_pc),
         .alu_b_imm(alu_b_imm),
         .branch_op(branch_op),
-        .mem_op(mem_op),
+        .mem_op(mem_op), .sys_op(),
         .mdu_en(),
         .mdu_op()
     );

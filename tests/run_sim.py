@@ -27,12 +27,17 @@ class Case:
 CASES = (
     Case("mdu", top="tb_mdu"),
     Case("single5", top="tb_single_cycle", level=5),
-    Case("soc5", top="tb_soc", level=5),
+    Case("soc5", top="tb_soc", level=5, forward=0),
     Case("core5", level=5),
     Case("core30", level=30),
     Case("core40"),
     Case("core40_random", delay=1),
     Case("core40_overlap", delay=2, seed=0x2468ACE),
+    Case("core56", level=56),
+    Case("core56_p0", level=56, forward=0),
+    Case("core56_random", level=56, delay=1),
+    Case("core56_overlap", level=56, delay=2, seed=0x2468ACE),
+    Case("soc56", top="tb_soc", level=56),
     Case("perf_p0", forward=0, program="perf"),
     Case("perf_p1", program="perf"),
 )
@@ -67,7 +72,7 @@ def make_sim_command(case, directory, args, plus_args):
     bench = [ROOT / "sim" / f"{case.top}.v"]
     if case.top == "tb_single_cycle":
         bench.insert(0, ROOT / "sim" / "tb_core.v")
-    params = {"ISA_LEVEL": case.level, "FORWARD_EN": case.forward} if case.top == "tb_core" else {}
+    params = {"ISA_LEVEL": case.level, "FORWARD_EN": case.forward} if case.top in {"tb_core", "tb_soc"} else {}
     if args.backend == "iverilog":
         compiler = resolve_tool("iverilog")
         runtime = resolve_tool("vvp")
@@ -82,13 +87,20 @@ def make_sim_command(case, directory, args, plus_args):
         resolve_tool(tool, args.vivado_bin) for tool in ("xvlog", "xelab", "xsim")
     )
     run([xvlog, "-sv", "-i", ROOT / "rtl", *rtl, *bench], directory, "compile.log")
-    generics = [item for key, value in params.items() for item in ("-generic_top", f"{key}={value}")]
+    # Vivado's Windows batch wrapper splits command-line name=value arguments.
+    generics = []
+    if params:
+        (directory / "xelab.args").write_text("".join(f'-generic_top "{k}={v}"\n' for k, v in params.items()), encoding="ascii")
+        generics = ["-f", "xelab.args"]
     run(
         [xelab, "--timescale", "1ns/1ps", "--override_timeunit",
-         "--override_timeprecision", *generics, case.top, "-s", "la32_sim"],
+         "--override_timeprecision", "-debug", "typical", *generics, case.top, "-s", "la32_sim"],
         directory, "elaborate.log",
     )
-    arguments = [item for arg in plus_args for item in ("-testplusarg", arg)]
+    arguments = []
+    if plus_args:
+        (directory / "xsim.args").write_text("".join(f'-testplusarg "{arg}"\n' for arg in plus_args), encoding="ascii")
+        arguments = ["-f", "xsim.args"]
     return [xsim, "la32_sim", "-R", *arguments]
 
 
@@ -99,9 +111,9 @@ def run_case(case, build, args):
     plus_args = []
     covered = 0
     if case.top != "tb_mdu":
-        covered, signature = create_case(directory, case.level, case.program)
+        covered, signature, events = create_case(directory, case.level, case.program)
         plus_args = [
-            f"RETIRED={signature + 8}", f"SIGNATURE={signature}",
+            f"EVENTS={events}", f"SIGNATURE={signature}",
             f"DELAY_MODE={case.delay}", f"SEED={case.seed}",
         ]
     output = run(make_sim_command(case, directory, args, plus_args), directory, "simulation.log")
@@ -115,7 +127,12 @@ def run_case(case, build, args):
         raise RuntimeError(f"{case.name} did not report success\n{output[-5000:]}")
     if covered:
         print(f"  {covered} encodings, {match[1]}")
-    return {key: int(value) for key, value in re.findall(r"(\w+)=(\d+)", match[1])}
+    metrics = {key: int(value) for key, value in re.findall(r"(\w+)=(\d+)", match[1])}
+    if case.delay and not metrics.get("mem_rsp"):
+        raise RuntimeError(f"{case.name} did not exercise delayed reads")
+    if case.delay == 2 and not metrics.get("mdu_wait"):
+        raise RuntimeError(f"{case.name} did not exercise MDU completion during MEM backpressure")
+    return metrics
 
 
 def run_suite(build, args):

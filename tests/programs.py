@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 
 from la32_reference import (
-    CONDITIONAL, IMEM_BASE, ISA, PASS_VALUE, WORDS,
+    CONDITIONAL, COUNTER_ID, EXCEPTION_PC, IMEM_BASE, ISA, PASS_VALUE, WORDS,
     check_encoding, encode, execute, save_case, unsigned,
 )
 
@@ -188,7 +188,7 @@ def calc_cases(p):
     p.mark_case()
     p.emit("lu12i.w", 16, operand=-0x80000)
     p.check(16, 0x80000000)
-    if p.level == 40:
+    if p.level >= 40:
         p.mark_case()
         pc = IMEM_BASE + len(p.instructions) * 4
         p.emit("pcaddu12i", 16, operand=-1)
@@ -271,6 +271,84 @@ def memory_overlap(p):
     p.check(20, 5)
 
 
+def extended_cases(p):
+    p.mark_case()
+    p.data[0x90 // 4] = 0x80FF7F01
+    for lane, signed_byte, unsigned_byte in [(0, 1, 1), (1, 127, 127), (2, -1, 255), (3, -128, 128)]:
+        p.emit("ld.b", 20, 0, 0x90 + lane)
+        p.check(20, signed_byte)
+        p.emit("ld.bu", 20, 0, 0x90 + lane)
+        p.check(20, unsigned_byte)
+    for lane, signed_half, unsigned_half in [(0, 0x7F01, 0x7F01), (2, -32513, 0x80FF)]:
+        p.emit("ld.h", 20, 0, 0x90 + lane)
+        p.check(20, signed_half)
+        p.emit("ld.hu", 20, 0, 0x90 + lane)
+        p.check(20, unsigned_half)
+    p.const(19, 0x12345678)
+    p.emit("st.b", 19, 0, 0x91)
+    p.emit("st.h", 19, 0, 0x92)
+    p.emit("dbar", operand=0)
+    p.emit("ld.w", 20, 0, 0x90)
+    p.check(20, 0x56787801)
+    p.emit("preld", 0, 0, -1)  # Unmapped address must not trigger a read or exception.
+
+    p.mark_case()
+    p.emit("addi.w", 18, 0, 0x98)
+    p.data[0x94 // 4] = 10
+    p.emit("ll.w", 19, 18, -4)
+    p.emit("addi.w", 19, 19, 1)
+    p.emit("sc.w", 19, 18, -4)
+    p.check(19, 1)
+    p.emit("ld.w", 20, 18, -4)
+    p.check(20, 11)
+    p.emit("sc.w", 19, 18, -4)
+    p.check(19, 0)
+    p.emit("ll.w", 19, 18, -4)
+    p.emit("sc.w", 19, 18, 0)
+    p.check(19, 0)
+    p.emit("ll.w", 19, 18, -4)
+    p.emit("st.b", 30, 18, -3)
+    p.emit("sc.w", 19, 18, -4)
+    p.check(19, 0)
+    p.emit("ld.w", 20, 18, -4)
+    p.check(20, 0x10B)
+
+    p.mark_case()
+    p.emit("rdcntid.w", 20)
+    p.check(20, COUNTER_ID)
+    p.emit("rdcntvh.w", 20)
+    p.check(20, 0)
+    p.emit("rdcntvl.w", 21)
+    p.emit("rdcntvl.w", 22)
+    p.emit("sltu", 20, 21, 22)
+    p.check(20, 1)
+
+    p.mark_case()
+    p.addr(18, "patch_target")
+    replacement = encode("addi.w", 20, 0, 7)
+    p.const(19, replacement)
+    p.emit("st.w", 19, 18)
+    p.emit("ibar", operand=0)
+    p.label("patch_target")
+    p.emit("addi.w", 20, 0, 99)
+    p.check(20, 7)
+    p.emit("ld.w", 20, 18)
+    p.check(20, replacement)
+
+    for instruction, rd, offset in [("syscall", 0, 1), ("break", 0, 2), ("st.h", 30, 0x91)]:
+        p.mark_case()
+        resume = "resume_" + instruction
+        p.addr(25, resume)
+        p.emit(instruction, rd, 0, offset)
+        p.emit("st.w", 30, 0, OUTSIDE_PATH)
+        p.label(resume)
+    p.mark_case()
+    p.addr(25, "resume_adef")
+    p.emit("addi.w", 18, 25, 1)
+    p.emit("jirl", 0, 18)
+    p.label("resume_adef")
+
+
 def create_case(directory, level, program):
     check_encoding()
     p = Program(level)
@@ -287,7 +365,16 @@ def create_case(directory, level, program):
             calc_cases(p)
             control_cases(p)
             memory_overlap(p)
+        if level >= 56:
+            extended_cases(p)
     p.finish()
+    if level >= 56:
+        handler_index = (EXCEPTION_PC - IMEM_BASE) // 4
+        if len(p.instructions) > handler_index:
+            raise ValueError("test program overlaps the exception handler")
+        while len(p.instructions) < handler_index:
+            p.emit("addi.w")
+        p.emit("jirl", 0, 25)
     code, data = p.image()
     trace, coverage, signature_index = execute(code, data, level)
     if program == "coverage":
@@ -305,16 +392,16 @@ def create_case(directory, level, program):
         ),
         encoding="ascii",
     )
-    return len(coverage), signature_index
+    return len(coverage), signature_index, len(trace)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--level", type=int, choices=ISA, default=40)
+    parser.add_argument("--level", type=int, choices=ISA, default=56)
     parser.add_argument("--program", choices=("coverage", "perf"), default="coverage")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    covered, signature = create_case(args.output, args.level, args.program)
+    covered, signature, _ = create_case(args.output, args.level, args.program)
     print(f"{covered} instruction encodings covered, signature at retire number {signature}")
 
 

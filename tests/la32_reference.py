@@ -4,6 +4,8 @@ from pathlib import Path
 
 MASK32 = (1 << 32) - 1
 IMEM_BASE = 0x1C000000
+EXCEPTION_PC = IMEM_BASE + 0x800
+COUNTER_ID = 0x5A
 SIGNATURE_ADDR = 0xFFC
 PASS_VALUE = 0x600D
 WORDS = 1024
@@ -24,8 +26,16 @@ FORMATS = {
     "i12": (0xFFC00000, {
         "slti": 0x02000000, "sltui": 0x02400000, "addi.w": 0x02800000,
         "andi": 0x03400000, "ori": 0x03800000, "xori": 0x03C00000,
-        "ld.w": 0x28800000, "st.w": 0x29800000,
+        "ld.b": 0x28000000, "ld.h": 0x28400000, "ld.w": 0x28800000,
+        "st.b": 0x29000000, "st.h": 0x29400000, "st.w": 0x29800000,
+        "ld.bu": 0x2A000000, "ld.hu": 0x2A400000, "preld": 0x2AC00000,
     }),
+    "atomic": (0xFF000000, {"ll.w": 0x20000000, "sc.w": 0x21000000}),
+    "hint": (0xFFFF8000, {
+        "break": 0x002A0000, "syscall": 0x002B0000, "dbar": 0x38720000, "ibar": 0x38728000,
+    }),
+    "counter": (0xFFFFFFE0, {"rdcntvl.w": 0x00006000, "rdcntvh.w": 0x00006400}),
+    "counter_id": (0xFFFFFC1F, {"rdcntid.w": 0x00006000}),
     "i20": (0xFE000000, {"lu12i.w": 0x14000000, "pcaddu12i": 0x1C000000}),
     "i16": (0xFC000000, {
         "jirl": 0x4C000000, "beq": 0x58000000, "bne": 0x5C000000,
@@ -37,8 +47,16 @@ ENCODING = {name: (fmt, op) for fmt, (_, names) in FORMATS.items() for name, op 
 OPCODE = {fmt: {op: name for name, op in names.items()} for fmt, (_, names) in FORMATS.items()}
 ISA5 = frozenset("add.w addi.w ld.w st.w bne".split())
 ISA40_ONLY = frozenset("slti sltui srli.w srai.w xori pcaddu12i blt bge bltu bgeu".split())
-ISA = {5: ISA5, 30: frozenset(ENCODING) - ISA40_ONLY, 40: frozenset(ENCODING)}
+ISA56_ONLY = frozenset(
+    "ld.b ld.bu ld.h ld.hu st.b st.h preld ll.w sc.w dbar ibar syscall break rdcntvl.w rdcntvh.w rdcntid.w".split()
+)
+ISA40 = frozenset(ENCODING) - ISA56_ONLY
+ISA = {5: ISA5, 30: ISA40 - ISA40_ONLY, 40: ISA40, 56: frozenset(ENCODING)}
 CONDITIONAL = frozenset("beq bne blt bge bltu bgeu".split())
+MEMORY_SIZE = {
+    "ld.b": 1, "ld.bu": 1, "ld.h": 2, "ld.hu": 2, "ld.w": 4,
+    "st.b": 1, "st.h": 2, "st.w": 4, "ll.w": 4, "sc.w": 4,
+}
 
 
 def unsigned(value):
@@ -68,8 +86,16 @@ def encode(name, rd=0, rj=0, operand=0):
         return op | registers | (field(operand, 12, sign) << 10)
     if fmt == "i20":
         return op | rd | (field(operand, 20) << 5)
+    if fmt == "hint":
+        return op | field(operand, 15, False)
+    if fmt == "counter":
+        return op | field(rd, 5, False)
+    if fmt == "counter_id":
+        return op | (field(rd, 5, False) << 5)
     if operand % 4:
-        raise ValueError(f"unaligned branch byte offset {operand}")
+        raise ValueError(f"unaligned byte offset {operand}")
+    if fmt == "atomic":
+        return op | registers | (field(operand // 4, 14) << 10)
     if fmt == "i16":
         return op | registers | (field(operand // 4, 16) << 10)
     offset = field(operand // 4, 26)
@@ -89,6 +115,10 @@ def check_encoding():
         (("add.w", 3, 4, 5), 0x00101483), (("sltui", 5, 4, -1), 0x027FFC85),
         (("st.w", 3, 4, -4), 0x29BFF083), (("b", 0, 0, 4), 0x50000400),
         (("b", 0, 0, -4), 0x53FFFFFF), (("andi", 0, 0, 0), 0x03400000),
+        (("ld.hu", 7, 3, 2), 0x2A400867), (("ll.w", 7, 3, -4), 0x20FFFC67),
+        (("sc.w", 7, 3, 4), 0x21000467), (("rdcntid.w", 7), 0x000060E0),
+        (("rdcntvl.w", 7), 0x00006007), (("rdcntvh.w", 7), 0x00006407),
+        (("ibar", 0, 0, 0), 0x38728000), (("syscall", 0, 0, 7), 0x002B0007),
     )
     for args, word in known:
         if encode(*args) != word or decode(word) != args[0]:
@@ -110,6 +140,8 @@ class Trace:
     addr: int
     wdata: int
     mask: int
+    exception: int = 0
+    dynamic_counter: int = 0
 
     def fields(self):
         return vars(self).values()
@@ -133,16 +165,32 @@ def divide(a, b, remainder):
 def execute(code, data, level):
     regs = [0] * 32
     memory = list(data)
+    executable = list(code)
     pc = IMEM_BASE
     trace = []
     coverage = {}
     signature_index = None
-    for _ in range(4000):
-        word = code[word_index(pc, IMEM_BASE)]
-        name = decode(word)
-        if name not in ISA[level]:
-            raise ValueError(f"{name} at {pc:08x} exceeds ISA level {level}")
-        outcomes = coverage.setdefault(name, set())
+    signature_event = None
+    retired = 0
+    reservation = None
+    for step in range(4000):
+        name = None
+        cause, badv = 0, 0
+        word = 0
+        if level >= 56 and pc % 4:
+            cause, badv = 0x08, pc
+        else:
+            word = executable[word_index(pc, IMEM_BASE)]
+            try:
+                name = decode(word)
+            except ValueError:
+                if level < 56:
+                    raise
+            if name not in ISA[level]:
+                if level < 56:
+                    raise ValueError(f"{name} at {pc:08x} exceeds ISA level {level}")
+                cause = 0x0D
+        outcomes = coverage.setdefault(name, set()) if name in ISA[level] else set()
         next_pc = unsigned(pc + 4)
         rd, rj, rk = word & 31, (word >> 5) & 31, (word >> 10) & 31
         j, k, d = regs[rj], regs[rk], regs[rd]
@@ -150,6 +198,7 @@ def execute(code, data, level):
         ui12 = (word >> 10) & 0xFFF
         si12 = signed(ui12, 12)
         value = addr = wdata = mask = None
+        dynamic_counter = 0
 
         if name == "add.w":
             value = j + k
@@ -199,14 +248,42 @@ def execute(code, data, level):
             value = divide(sj, sk, name == "mod.w")
         elif name in {"div.wu", "mod.wu"}:
             value = divide(j, k, name == "mod.wu")
-        elif name in {"ld.w", "st.w"}:
-            ea = unsigned(j + si12)
-            index = word_index(ea, 0)
-            if name == "ld.w":
-                value = memory[index]
+        elif name in MEMORY_SIZE:
+            size = MEMORY_SIZE[name]
+            ea = unsigned(j + (signed(word >> 10, 14) * 4 if name in {"ll.w", "sc.w"} else si12))
+            aligned = ea & ~3
+            if ea % size:
+                if level < 56:
+                    raise ValueError(f"unaligned data address {ea:08x}")
+                cause, badv = 0x09, ea
             else:
-                addr, wdata, mask = ea, d, 15
-                memory[index] = d
+                code_access = level >= 56 and IMEM_BASE <= ea < IMEM_BASE + WORDS * 4
+                target = executable if code_access else memory
+                index = word_index(aligned, IMEM_BASE if code_access else 0)
+                shift = (ea & 3) * 8
+                bits = (1 << (8 * size)) - 1
+                if name.startswith("ld.") or name == "ll.w":
+                    part = (target[index] >> shift) & bits
+                    value = signed(part, 8 * size) if name in {"ld.b", "ld.h"} else part
+                    if name == "ll.w":
+                        reservation = aligned
+                else:
+                    if name == "sc.w":
+                        value = int(reservation == aligned)
+                        reservation = None
+                    if name != "sc.w" or value:
+                        addr, wdata, mask = ea, (d & bits) << shift, ((1 << size) - 1) << (ea & 3)
+                        target[index] = (target[index] & ~(bits << shift)) | wdata
+                        if reservation == aligned:
+                            reservation = None
+        elif name == "rdcntid.w":
+            rd, value = rj, COUNTER_ID
+        elif name in {"rdcntvl.w", "rdcntvh.w"}:
+            # The scoreboard checks the actual clock-cycle sample separately.
+            dynamic_counter = 1 if name == "rdcntvl.w" else 2
+            value = step + 1 if dynamic_counter == 1 else 0
+        elif name in {"syscall", "break"}:
+            cause = 0x0B if name == "syscall" else 0x0C
         elif name in CONDITIONAL:
             taken = {
                 "beq": j == d, "bne": j != d, "blt": sj < signed(d),
@@ -224,6 +301,12 @@ def execute(code, data, level):
             next_pc = unsigned(j + signed(word >> 10, 16) * 4)
             value = pc + 4
 
+        if cause:
+            reservation = None
+            trace.append(Trace(pc, word, EXCEPTION_PC, 0, 0, 0, 0, badv, 0, 0, cause))
+            pc = EXCEPTION_PC
+            continue
+
         gpr_we = value is not None and rd != 0
         if gpr_we:
             regs[rd] = unsigned(value)
@@ -231,12 +314,15 @@ def execute(code, data, level):
         trace.append(Trace(
             pc, word, next_pc, int(gpr_we), rd if gpr_we else 0,
             regs[rd] if gpr_we else 0, int(store_we), addr or 0, wdata or 0, mask or 0,
+            dynamic_counter=dynamic_counter if gpr_we else 0,
         ))
-        if addr == SIGNATURE_ADDR:
+        retired += 1
+        if addr == SIGNATURE_ADDR and mask == 15:
             if wdata != PASS_VALUE or signature_index is not None:
                 raise ValueError(f"unexpected signature {wdata:#x} at {pc:#x}")
-            signature_index = len(trace)
-        if signature_index is not None and len(trace) == signature_index + 8:
+            signature_index = retired
+            signature_event = len(trace)
+        if signature_event is not None and len(trace) == signature_event + 8:
             return trace, coverage, signature_index
         pc = next_pc
     raise ValueError("reference execution timed out")
@@ -251,6 +337,6 @@ def save_case(directory, code, data, trace):
         encoding="ascii",
     )
     (directory / "stores.txt").write_text(
-        "".join(f"{item.addr:x} {item.wdata:x} {item.mask:x}\n" for item in trace if item.store_we),
+        "".join(f"{item.addr & ~3:x} {item.wdata:x} {item.mask:x}\n" for item in trace if item.store_we),
         encoding="ascii",
     )

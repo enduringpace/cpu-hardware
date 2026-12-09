@@ -1,7 +1,8 @@
 module la32_dmem #(
     parameter [31:0] BASE_ADDR = 32'h00000000,
     parameter integer WORDS = 1024,
-    parameter INIT_FILE = ""
+    parameter INIT_FILE = "",
+    parameter integer FETCH_PORT = 0
 ) (
     input  wire        clk,
     input  wire        rst,
@@ -13,7 +14,12 @@ module la32_dmem #(
     input  wire [3:0]  req_wstrb,
     output wire        rsp_valid,
     input  wire        rsp_ready,
-    output wire [31:0] rsp_rdata
+    output wire [31:0] rsp_rdata,
+    input  wire        fetch_valid,
+    input  wire [31:0] fetch_addr,
+    output wire        fetch_ready,
+    output wire        fetch_rsp_valid,
+    output wire [31:0] fetch_instr
 );
     function integer address_width;
         input integer depth;
@@ -62,6 +68,36 @@ module la32_dmem #(
         if (read_fire)
             response_in_range <= in_range;
     end
+
+    generate
+        if (FETCH_PORT) begin : gen_fetch
+            wire [31:0] fetch_offset = fetch_addr - BASE_ADDR;
+            wire [29:0] fetch_word = fetch_offset[31:2];
+            wire fetch_in_range = (fetch_addr >= BASE_ADDR) && (fetch_addr[1:0] == 2'b00) &&
+                                  (fetch_word < WORDS);
+            wire fetch_fire = fetch_valid && fetch_ready;
+            reg fetch_pending;
+            reg fetch_hit;
+            reg [31:0] fetched_word;
+
+            assign fetch_ready = !rst;
+            assign fetch_rsp_valid = !rst && fetch_pending;
+            assign fetch_instr = fetch_hit ? fetched_word : 32'd0;
+
+            always @(posedge clk) begin
+                fetch_pending <= fetch_fire;
+                if (fetch_fire) begin
+                    fetch_hit <= fetch_in_range;
+                    if (fetch_in_range)
+                        fetched_word <= words[fetch_word[INDEX_WIDTH-1:0]];
+                end
+            end
+        end else begin : gen_data_only
+            assign fetch_ready = 1'b0;
+            assign fetch_rsp_valid = 1'b0;
+            assign fetch_instr = 32'd0;
+        end
+    endgenerate
 
     always @(posedge clk) begin
         if (read_fire && in_range)

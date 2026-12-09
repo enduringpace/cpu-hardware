@@ -90,13 +90,14 @@
   }
 
   function drawPort(layer, port, onSelect) {
-    const { id, x, y, side, label } = port;
+    const { id, x, y, side, label, edge = side === 'in' ? 'left' : 'right' } = port;
     const group = draw(layer, 'g', { class: 'terminal-shape' });
     const input = side === 'in';
-    const left = input ? x - 14 : x;
-    const shape = `M${left} ${y - 4} h9 l5 4 -5 4 h-9 Z`;
-    draw(group, 'path', { d: shape, class: 'terminal' });
-    text(group, input ? x - 19 : x + 19, y + 3.5, label, 'terminal-label', input ? 'end' : 'start');
+    const onLeft = edge === 'left';
+    const direction = input === onLeft ? 1 : -1;
+    const shape = `M${input ? -14 : 0} -4 h9 l5 4 -5 4 h-9 Z`;
+    draw(group, 'path', { d: shape, class: 'terminal', transform: `translate(${x} ${y}) scale(${direction} 1)` });
+    text(group, x + (onLeft ? -19 : 19), y + 3.5, label, 'terminal-label', onLeft ? 'end' : 'start');
     group.addEventListener('click', () => onSelect(id));
     return group;
   }

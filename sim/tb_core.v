@@ -24,6 +24,9 @@ module tb_core #(
     wire retire_store_we;
     wire [31:0] retire_store_addr, retire_store_wdata;
     wire [3:0] retire_store_wstrb;
+    wire trap_valid;
+    wire [5:0] trap_ecode, exception_ecode;
+    wire [31:0] exception_era, exception_badv;
 
     wire physical_store;
     wire [31:0] d_addr, d_wdata;
@@ -34,31 +37,39 @@ module tb_core #(
     wire [63:0] perf_mem_rsp_stalls, perf_if_empty_cycles, perf_if_full_cycles;
     wire [63:0] perf_dropped_fetches, perf_branch_taken;
 
-    integer delay_mode, expected_retired, expected_signature, seed;
+    integer delay_mode, expected_events, expected_signature, seed;
     integer cycle = 0;
     integer retired = 0;
+    integer events = 0;
     integer signature_retired = 0;
     integer store_count = 0;
     integer trace_file, store_file, n;
     reg done = 0;
     reg [31:0] e_pc, e_instr, e_next_pc, e_we, e_rd, e_data;
-    reg [31:0] e_store, e_addr, e_wdata, e_wstrb;
+    reg [31:0] e_store, e_addr, e_wdata, e_wstrb, e_ecode, e_counter;
     reg [31:0] s_addr, s_data, s_mask;
+    reg [31:0] last_era = 0, last_badv = 0;
+    reg [5:0] last_ecode = 0;
+    reg [31:0] counter_samples [0:WORDS-1];
+    integer counter_sent = 0, counter_checked = 0;
+    integer lane;
+    wire code_access = (ISA_LEVEL >= 56) && (d_addr >= IMEM_BASE) && (d_addr < IMEM_BASE + WORDS * 4);
+    wire [31:0] code_index = (d_addr - IMEM_BASE) >> 2;
 
     function [31:0] fetch;
         input [31:0] address;
         begin
             if (address < IMEM_BASE || address >= IMEM_BASE + WORDS * 4 || address[1:0] != 0)
-                fetch = 32'h02800000; // Harmless speculative fill (addi.w r0,r0,0).
+                fetch = ISA_LEVEL >= 56 ? 32'd0 : 32'h02800000;
             else
                 fetch = imem[(address - IMEM_BASE) >> 2];
         end
     endfunction
 
     initial begin
-        if (!$value$plusargs("RETIRED=%d", expected_retired) ||
+        if (!$value$plusargs("EVENTS=%d", expected_events) ||
             !$value$plusargs("SIGNATURE=%d", expected_signature))
-            $fatal(1, "set RETIRED and SIGNATURE test plusargs using tests/run_sim.py");
+            $fatal(1, "set EVENTS and SIGNATURE test plusargs using tests/run_sim.py");
         if (!$value$plusargs("DELAY_MODE=%d", delay_mode))
             delay_mode = 0;
         if (!$value$plusargs("SEED=%d", seed) || seed == 0)
@@ -78,6 +89,11 @@ module tb_core #(
             wire [31:0] i_addr;
             wire [31:0] i_data = fetch(i_addr);
             wire [31:0] d_rdata = d_addr < WORDS * 4 ? dmem[d_addr >> 2] : 32'b0;
+            assign trap_valid = 1'b0;
+            assign trap_ecode = 6'd0;
+            assign exception_era = 32'd0;
+            assign exception_ecode = 6'd0;
+            assign exception_badv = 32'd0;
             la32_single_cycle #(.RESET_PC(IMEM_BASE)) dut (
                 .clk(clk), .rst(rst),
                 .imem_addr(i_addr), .imem_instr(i_data),
@@ -106,6 +122,11 @@ module tb_core #(
             reg req_stalled = 0;
             reg [68:0] stalled_payload = 0;
             wire [68:0] req_payload = {d_req_we, d_addr, d_wdata, d_wstrb};
+            wire [31:0] read_word = code_access ? imem[code_index] : dmem[d_addr >> 2];
+            wire [31:0] ex_instr = dut.execute.instr;
+            wire reads_low = (ex_instr & 32'hffffffe0) == 32'h00006000;
+            wire reads_high = (ex_instr & 32'hffffffe0) == 32'h00006400;
+            reg [63:0] clock_count;
 
             assign i_req_ready = !rst && (delay_mode != 1 || lfsr[3:2] != 0);
             assign d_req_ready = !rst && !d_pending && !d_rsp_valid &&
@@ -114,7 +135,7 @@ module tb_core #(
 
             la32_core #(
                 .ISA_LEVEL(ISA_LEVEL), .FORWARD_EN(FORWARD_EN),
-                .RESET_PC(IMEM_BASE), .SIGNATURE_ADDR(SIGNATURE_ADDR)
+                .RESET_PC(IMEM_BASE), .SIGNATURE_ADDR(SIGNATURE_ADDR), .COUNTER_ID(32'h5a)
             ) dut (
                 .clk(clk), .rst(rst),
                 .i_req_valid(i_req_valid), .i_req_ready(i_req_ready), .i_req_addr(i_req_addr),
@@ -135,17 +156,26 @@ module tb_core #(
                 .perf_mdu_busy_cycles(perf_mdu_busy_cycles), .perf_mdu_wait_cycles(perf_mdu_wait_cycles),
                 .perf_mem_req_stalls(perf_mem_req_stalls), .perf_mem_rsp_stalls(perf_mem_rsp_stalls),
                 .perf_if_empty_cycles(perf_if_empty_cycles), .perf_if_full_cycles(perf_if_full_cycles),
-                .perf_dropped_fetches(perf_dropped_fetches), .perf_branch_taken(perf_branch_taken)
+                .perf_dropped_fetches(perf_dropped_fetches), .perf_branch_taken(perf_branch_taken),
+                .trap_valid(trap_valid), .trap_ecode(trap_ecode), .exception_era(exception_era),
+                .exception_ecode(exception_ecode), .exception_badv(exception_badv)
             );
 
             always @(posedge clk) begin
                 if (rst) begin
+                    clock_count <= 0;
                     lfsr <= seed;
                     i_rsp_valid <= 0;
                     d_rsp_valid <= 0;
                     d_pending <= 0;
                     req_stalled <= 0;
                 end else begin
+                    clock_count <= clock_count + 64'd1;
+                    if (ISA_LEVEL >= 56 && dut.ex_fire && !dut.execute.trapping && ex_instr[4:0] != 0 &&
+                        (reads_low || reads_high)) begin
+                        counter_samples[counter_sent] <= reads_low ? clock_count[31:0] : clock_count[63:32];
+                        counter_sent <= counter_sent + 1;
+                    end
                     lfsr <= {lfsr[30:0], lfsr[31] ^ lfsr[21] ^ lfsr[1] ^ lfsr[0]};
                     i_rsp_valid <= i_req_valid && i_req_ready;
                     if (i_req_valid && i_req_ready)
@@ -168,13 +198,13 @@ module tb_core #(
                         end
                     end
                     if (d_req_valid && d_req_ready && !d_req_we) begin
-                        if (d_addr >= WORDS * 4 || d_addr[1:0] != 0)
+                        if ((!code_access && d_addr >= WORDS * 4) || d_addr[1:0] != 0)
                             $fatal(1, "invalid DMEM load address %08x", d_addr);
                         if (delay_mode == 0) begin
                             d_rsp_valid <= 1;
-                            d_rsp_rdata <= dmem[d_addr >> 2];
+                            d_rsp_rdata <= read_word;
                         end else begin
-                            pending_data <= dmem[d_addr >> 2];
+                            pending_data <= read_word;
                             d_pending <= 1;
                             remaining <= (delay_mode == 2 && d_addr == LONG_READ_ADDR) ?
                                          48 : 1 + {29'b0, lfsr[6:4]};
@@ -190,36 +220,63 @@ module tb_core #(
             cycle = cycle + 1;
             if (cycle > 30000)
                 $fatal(1, "timeout after %0d retirements", retired);
+            if (exception_era !== last_era || exception_ecode !== last_ecode || exception_badv !== last_badv)
+                $fatal(1, "exception state differs from the preceding trap");
             if (physical_store) begin
                 n = $fscanf(store_file, "%h %h %h", s_addr, s_data, s_mask);
                 if (n != 3 || d_addr !== s_addr || d_wdata !== s_data || d_wstrb !== s_mask[3:0])
                     $fatal(1, "physical store %0d mismatch: got %h %h %h, expected %h %h %h",
                            store_count, d_addr, d_wdata, d_wstrb, s_addr, s_data, s_mask);
-                if (d_addr >= WORDS * 4 || d_addr[1:0] != 0 || d_wstrb !== 4'hf)
+                if ((!code_access && d_addr >= WORDS * 4) || d_addr[1:0] != 0 || !d_wstrb)
                     $fatal(1, "invalid DMEM store address or mask");
-                dmem[d_addr >> 2] <= d_wdata;
+                for (lane = 0; lane < 4; lane = lane + 1) begin
+                    if (d_wstrb[lane]) begin
+                        if (code_access)
+                            imem[code_index][lane * 8 +: 8] <= d_wdata[lane * 8 +: 8];
+                        else
+                            dmem[d_addr >> 2][lane * 8 +: 8] <= d_wdata[lane * 8 +: 8];
+                    end
+                end
                 store_count = store_count + 1;
             end
-            if (retire_valid) begin
-                n = $fscanf(trace_file, "%h %h %h %h %h %h %h %h %h %h",
+            if (retire_valid || trap_valid) begin
+                n = $fscanf(trace_file, "%h %h %h %h %h %h %h %h %h %h %h %h",
                             e_pc, e_instr, e_next_pc, e_we, e_rd, e_data,
-                            e_store, e_addr, e_wdata, e_wstrb);
-                if (n != 10 || retire_pc !== e_pc || retire_instr !== e_instr ||
+                            e_store, e_addr, e_wdata, e_wstrb, e_ecode, e_counter);
+                if (n != 12 || retire_pc !== e_pc || retire_instr !== e_instr ||
                     retire_next_pc !== e_next_pc || retire_gpr_we !== e_we[0] ||
-                    retire_store_we !== e_store[0])
+                    retire_store_we !== e_store[0] || trap_valid !== (e_ecode != 0) ||
+                    retire_valid !== (e_ecode == 0) || (trap_valid && trap_ecode !== e_ecode[5:0]))
                     $fatal(1, "retire %0d mismatch: got %h/%h next=%h gpr=%b store=%b, expected %h/%h next=%h gpr=%h store=%h",
                            retired, retire_pc, retire_instr, retire_next_pc,
                            retire_gpr_we, retire_store_we, e_pc, e_instr, e_next_pc, e_we, e_store);
+                if (e_counter != 0) begin
+                    if (counter_checked >= counter_sent)
+                        $fatal(1, "missing cycle sample for counter read");
+                    e_data = counter_samples[counter_checked];
+                    counter_checked = counter_checked + 1;
+                end
                 if (e_we != 0 && (retire_rd !== e_rd[4:0] || retire_gpr_data !== e_data))
                     $fatal(1, "retire %0d GPR mismatch at %h: got r%0d=%h, expected r%0d=%h",
                            retired, retire_pc, retire_rd, retire_gpr_data, e_rd, e_data);
                 if (e_store != 0 && (retire_store_addr !== e_addr ||
                                       retire_store_wdata !== e_wdata || retire_store_wstrb !== e_wstrb[3:0]))
                     $fatal(1, "retire %0d store metadata mismatch at %h", retired, retire_pc);
-                retired = retired + 1;
-                if (retire_store_we && retire_store_addr == SIGNATURE_ADDR)
+                if (trap_valid) begin
+                    last_era <= e_pc;
+                    last_ecode <= e_ecode[5:0];
+                    if (e_ecode == 8 || e_ecode == 9) begin
+                        if (retire_store_addr !== e_addr)
+                            $fatal(1, "exception address got %h expected %h", retire_store_addr, e_addr);
+                        last_badv <= e_addr;
+                    end
+                end else begin
+                    retired = retired + 1;
+                end
+                if (retire_store_we && (&retire_store_wstrb) && retire_store_addr == SIGNATURE_ADDR)
                     signature_retired = retired;
-                if (retired == expected_retired)
+                events = events + 1;
+                if (events == expected_events)
                     done <= 1;
             end
         end
@@ -229,7 +286,7 @@ module tb_core #(
         wait (done);
         @(negedge clk);
         n = $fscanf(store_file, "%h %h %h", s_addr, s_data, s_mask);
-        if (n == 3 || signature_retired != expected_signature)
+        if (n == 3 || signature_retired != expected_signature || counter_checked != counter_sent)
             $fatal(1, "unconsumed store or signature retirement mismatch");
         if (dmem[SIGNATURE_ADDR >> 2] !== 32'h0000600d)
             $fatal(1, "memory signature mismatch: %h", dmem[SIGNATURE_ADDR >> 2]);
