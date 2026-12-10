@@ -20,7 +20,7 @@ module tb_soc #(
 
     la32_soc #(
         .ISA_LEVEL(ISA_LEVEL), .FORWARD_EN(FORWARD_EN),
-        .IMEM_INIT_FILE("imem.hex"), .DMEM_INIT_FILE("dmem.hex"), .COUNTER_ID(32'h5a)
+        .IMEM_INIT_FILE("imem.hex"), .DMEM_INIT_FILE("dmem.hex")
     ) dut (
         .clk(clk), .rst(rst),
         .signature_valid(signature_valid), .signature_value(signature_value),
@@ -42,7 +42,7 @@ module tb_soc #(
         if (signature_value !== PASS_VALUE || perf_instret !== {32'd0, expected_instret})
             $fatal(1, "SoC signature mismatch: value=%08x instret=%0d",
                    signature_value, perf_instret);
-        if (ISA_LEVEL >= 56 && (exception_ecode !== 6'h08 || exception_era !== exception_badv ||
+        if (ISA_LEVEL >= 46 && (exception_ecode !== 6'h08 || exception_era !== exception_badv ||
                                exception_era[1:0] != 2'b01))
             $fatal(1, "SoC lost the final instruction alignment exception state");
 

@@ -19,7 +19,7 @@ text{font-family:"Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC",sans-
 </defs>
 <rect width="2350" height="1400" fill="#fff"/>
 <text x="48" y="68" class="title" text-anchor="start">LoongArch LA32 · Five-Stage CPU RTL Schematic</text>
-<text x="51" y="106" class="subtitle" text-anchor="start">40 instructions · Single issue · In order</text>
+<text x="51" y="106" class="subtitle" text-anchor="start">40-instruction baseline · Single issue · In order</text>
 <path d="M1448 53 H1505" class="wire data" marker-end="url(#data-arrow)"/><text x="1521" y="59" class="small" text-anchor="start">Data / address</text>
 <path d="M1653 53 H1710" class="wire control" marker-end="url(#control-arrow)"/><text x="1726" y="59" class="small" text-anchor="start">Control / status</text>
 <rect x="1881" y="40" width="18" height="25" class="reg-body"/><text x="1910" y="59" class="small" text-anchor="start">Pipeline register</text>

@@ -44,7 +44,7 @@
 
   <rect width="1840" height="1035" fill="#f8fafd"/>
   <text class="title" x="60" y="78">LoongArch 32 位五级流水线 CPU 总体结构</text>
-  <text class="subtitle" x="62" y="124">LA32 精简整数子集 · 40 条指令 · 单发射 · 顺序执行</text>
+  <text class="subtitle" x="62" y="124">LA32 精简整数子集 · 40 条基础配置 · 单发射 · 顺序执行</text>
 
   <g id="forwarding" aria-label="EX、MEM、WB 分别前递至 ID">
     <text class="small forward-label" x="1153" y="195" text-anchor="middle">前递候选 · 每级提供 valid、gpr_we、rd、ready、data[31:0]</text>

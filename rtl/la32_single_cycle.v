@@ -50,7 +50,7 @@ module la32_single_cycle #(
         .alu_a_pc(alu_a_pc),
         .alu_b_imm(alu_b_imm),
         .branch_op(branch_op),
-        .mem_op(mem_op), .sys_op(),
+        .mem_op(mem_op),
         .mdu_en(),
         .mdu_op()
     );

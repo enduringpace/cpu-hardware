@@ -1,5 +1,5 @@
 module la32_soc #(
-    parameter integer ISA_LEVEL = 56,
+    parameter integer ISA_LEVEL = 46,
     parameter integer FORWARD_EN = 1,
     parameter [31:0] RESET_PC = 32'h1c000000,
     parameter [31:0] IMEM_BASE_ADDR = RESET_PC,
@@ -9,8 +9,7 @@ module la32_soc #(
     parameter integer DMEM_WORDS = 1024,
     parameter DMEM_INIT_FILE = "",
     parameter [31:0] SIGNATURE_ADDR = 32'h00000ffc,
-    parameter [31:0] EXCEPTION_PC = RESET_PC + 32'h800,
-    parameter [31:0] COUNTER_ID = 32'd0
+    parameter [31:0] EXCEPTION_PC = RESET_PC + 32'h800
 ) (
     input  wire        clk,
     input  wire        rst,
@@ -66,7 +65,7 @@ module la32_soc #(
     wire [31:0] d_rsp_rdata;
 
     wire [31:0] code_offset = d_req_addr - IMEM_BASE_ADDR;
-    wire code_access = (ISA_LEVEL >= 56) && (d_req_addr >= IMEM_BASE_ADDR) &&
+    wire code_access = (ISA_LEVEL >= 46) && (d_req_addr >= IMEM_BASE_ADDR) &&
                        (code_offset[31:2] < IMEM_WORDS);
     wire code_ready, code_rsp_valid, data_ready, data_rsp_valid;
     wire [31:0] code_rdata, data_rdata;
@@ -79,7 +78,7 @@ module la32_soc #(
         .ISA_LEVEL(ISA_LEVEL),
         .FORWARD_EN(FORWARD_EN),
         .RESET_PC(RESET_PC),
-        .SIGNATURE_ADDR(SIGNATURE_ADDR), .EXCEPTION_PC(EXCEPTION_PC), .COUNTER_ID(COUNTER_ID)
+        .SIGNATURE_ADDR(SIGNATURE_ADDR), .EXCEPTION_PC(EXCEPTION_PC)
     ) core (
         .clk(clk),
         .rst(rst),
@@ -128,8 +127,8 @@ module la32_soc #(
     );
 
     generate
-        if (ISA_LEVEL >= 56) begin : gen_executable_ram
-            // Both ports see the same array. IBAR discards any older prefetched words.
+        if (ISA_LEVEL >= 46) begin : gen_executable_ram
+            // Both ports see the same array.
             la32_dmem #(.BASE_ADDR(IMEM_BASE_ADDR), .WORDS(IMEM_WORDS),
                         .INIT_FILE(IMEM_INIT_FILE), .FETCH_PORT(1)) imem (
                 .clk(clk), .rst(rst), .req_valid(d_req_valid && code_access),
@@ -183,7 +182,7 @@ module la32_soc #(
 
     // synthesis translate_off
     initial begin
-        if (ISA_LEVEL >= 56 &&
+        if (ISA_LEVEL >= 46 &&
             ({1'b0, IMEM_BASE_ADDR} < ({1'b0, DMEM_BASE_ADDR} + 33'd4 * DMEM_WORDS)) &&
             ({1'b0, DMEM_BASE_ADDR} < ({1'b0, IMEM_BASE_ADDR} + 33'd4 * IMEM_WORDS)))
             $fatal(1, "Executable RAM and data RAM windows must be disjoint");

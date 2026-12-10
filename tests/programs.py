@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 
 from la32_reference import (
-    CONDITIONAL, COUNTER_ID, EXCEPTION_PC, IMEM_BASE, ISA, PASS_VALUE, WORDS,
+    CONDITIONAL, EXCEPTION_PC, IMEM_BASE, ISA, PASS_VALUE, WORDS,
     check_encoding, encode, execute, save_case, unsigned,
 )
 
@@ -31,6 +31,9 @@ class Program:
         if name not in ISA[self.level]:
             raise ValueError(f"{name} exceeds ISA level {self.level}")
         self.instructions.append((name, rd, rj, operand))
+
+    def emit_word(self, word):
+        self.instructions.append(word)
 
     def const(self, rd, value):
         value = unsigned(value)
@@ -82,7 +85,11 @@ class Program:
         if self.next_const > 2048 or len(self.instructions) >= WORDS:
             raise ValueError("program or constants exceed their memory region")
         code = []
-        for i, (name, rd, rj, operand) in enumerate(self.instructions):
+        for i, instruction in enumerate(self.instructions):
+            if isinstance(instruction, int):
+                code.append(instruction)
+                continue
+            name, rd, rj, operand = instruction
             if isinstance(operand, str):
                 operand = self.labels[operand] - (IMEM_BASE + i * 4)
             code.append(encode(name, rd, rj, operand))
@@ -287,61 +294,42 @@ def extended_cases(p):
     p.const(19, 0x12345678)
     p.emit("st.b", 19, 0, 0x91)
     p.emit("st.h", 19, 0, 0x92)
-    p.emit("dbar", operand=0)
     p.emit("ld.w", 20, 0, 0x90)
     p.check(20, 0x56787801)
-    p.emit("preld", 0, 0, -1)  # Unmapped address must not trigger a read or exception.
 
     p.mark_case()
-    p.emit("addi.w", 18, 0, 0x98)
-    p.data[0x94 // 4] = 10
-    p.emit("ll.w", 19, 18, -4)
-    p.emit("addi.w", 19, 19, 1)
-    p.emit("sc.w", 19, 18, -4)
-    p.check(19, 1)
-    p.emit("ld.w", 20, 18, -4)
-    p.check(20, 11)
-    p.emit("sc.w", 19, 18, -4)
-    p.check(19, 0)
-    p.emit("ll.w", 19, 18, -4)
-    p.emit("sc.w", 19, 18, 0)
-    p.check(19, 0)
-    p.emit("ll.w", 19, 18, -4)
-    p.emit("st.b", 30, 18, -3)
-    p.emit("sc.w", 19, 18, -4)
-    p.check(19, 0)
-    p.emit("ld.w", 20, 18, -4)
-    p.check(20, 0x10B)
-
-    p.mark_case()
-    p.emit("rdcntid.w", 20)
-    p.check(20, COUNTER_ID)
-    p.emit("rdcntvh.w", 20)
-    p.check(20, 0)
-    p.emit("rdcntvl.w", 21)
-    p.emit("rdcntvl.w", 22)
-    p.emit("sltu", 20, 21, 22)
-    p.check(20, 1)
-
-    p.mark_case()
-    p.addr(18, "patch_target")
-    replacement = encode("addi.w", 20, 0, 7)
-    p.const(19, replacement)
+    p.addr(18, "code_ram_word")
     p.emit("st.w", 19, 18)
-    p.emit("ibar", operand=0)
-    p.label("patch_target")
-    p.emit("addi.w", 20, 0, 99)
-    p.check(20, 7)
     p.emit("ld.w", 20, 18)
-    p.check(20, replacement)
+    p.check(20, 0x12345678)
+    p.jump("after_code_ram_word")
+    p.label("code_ram_word")
+    p.emit_word(0)
+    p.label("after_code_ram_word")
 
-    for instruction, rd, offset in [("syscall", 0, 1), ("break", 0, 2), ("st.h", 30, 0x91)]:
+    # These former instructions must all raise INE in the 46-instruction profile.
+    removed_words = (
+        0x2AC00000, 0x20000007, 0x21000007,  # preld, ll.w, sc.w
+        0x38720000, 0x38728000,  # dbar, ibar
+        0x002B0001, 0x002A0002,  # syscall, break
+        0x00006007, 0x00006407, 0x000060E0,  # rdcntvl.w, rdcntvh.w, rdcntid.w
+    )
+    for word in removed_words:
         p.mark_case()
-        resume = "resume_" + instruction
+        resume = f"resume_{word:08x}"
         p.addr(25, resume)
-        p.emit(instruction, rd, 0, offset)
+        p.emit_word(word)
         p.emit("st.w", 30, 0, OUTSIDE_PATH)
+        p.jump("fail")
         p.label(resume)
+
+    p.mark_case()
+    p.addr(25, "resume_ale")
+    p.emit("st.h", 30, 0, 0x91)
+    p.emit("st.w", 30, 0, OUTSIDE_PATH)
+    p.jump("fail")
+    p.label("resume_ale")
+
     p.mark_case()
     p.addr(25, "resume_adef")
     p.emit("addi.w", 18, 25, 1)
@@ -365,10 +353,10 @@ def create_case(directory, level, program):
             calc_cases(p)
             control_cases(p)
             memory_overlap(p)
-        if level >= 56:
+        if level >= 46:
             extended_cases(p)
     p.finish()
-    if level >= 56:
+    if level >= 46:
         handler_index = (EXCEPTION_PC - IMEM_BASE) // 4
         if len(p.instructions) > handler_index:
             raise ValueError("test program overlaps the exception handler")
@@ -397,7 +385,7 @@ def create_case(directory, level, program):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--level", type=int, choices=ISA, default=56)
+    parser.add_argument("--level", type=int, choices=ISA, default=46)
     parser.add_argument("--program", choices=("coverage", "perf"), default="coverage")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()

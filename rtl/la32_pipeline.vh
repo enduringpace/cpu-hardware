@@ -1,7 +1,7 @@
 // Packed stage buses are ordered identically at their producer and consumer.
 `ifndef LA32_PIPELINE_VH
 `define LA32_PIPELINE_VH
-`define LA32_ID_EX_WIDTH   188
+`define LA32_ID_EX_WIDTH   185
 `define LA32_EX_MEM_WIDTH  178
 `define LA32_MEM_WB_WIDTH  209
 

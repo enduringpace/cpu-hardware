@@ -1,12 +1,11 @@
 `include "la32_pipeline.vh"
 
 module la32_core #(
-    parameter integer ISA_LEVEL = 56,
+    parameter integer ISA_LEVEL = 46,
     parameter integer FORWARD_EN = 1,
     parameter [31:0] RESET_PC = 32'h1c00_0000,
     parameter [31:0] SIGNATURE_ADDR = 32'h0000_0ffc,
-    parameter [31:0] EXCEPTION_PC = RESET_PC + 32'h800,
-    parameter [31:0] COUNTER_ID = 32'd0
+    parameter [31:0] EXCEPTION_PC = RESET_PC + 32'h800
 ) (
     input  wire        clk,
     input  wire        rst,
@@ -104,7 +103,7 @@ module la32_core #(
         .raw_stall(raw_stall), .raw_load(raw_load), .raw_mdu(raw_mdu)
     );
 
-    la32_ex_stage #(.ISA_LEVEL(ISA_LEVEL), .EXCEPTION_PC(EXCEPTION_PC), .COUNTER_ID(COUNTER_ID)) execute (
+    la32_ex_stage #(.ISA_LEVEL(ISA_LEVEL), .EXCEPTION_PC(EXCEPTION_PC)) execute (
         .clk(clk), .rst(rst), .id_fire(id_fire), .id_payload(id_payload),
         .mem_allowin(mem_allowin), .ex_allowin(ex_allowin), .ex_fire(ex_fire),
         .ex_payload(ex_payload), .ex_prod(ex_prod), .redirect(redirect),

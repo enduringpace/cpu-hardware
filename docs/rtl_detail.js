@@ -23,7 +23,7 @@ window.LA32_RTL_DETAIL = {
     { id: 'a_used_mux', type: 'mux', x: 1130, y: 222, w: 74, h: 100, name: 'a_used', caption: 'MUX[31:0]', pins: {
       left: [['i0', '0', 14], ['i1', '1', 34]], right: [['o', 'Y', 34]], bottom: [['sel', 'S', 37]]
     } },
-    { id: 'payload_reg', type: 'reg', x: 1410, y: 102, w: 150, h: 220, name: 'id_ex_payload', caption: 'DFFE', pins: {
+    { id: 'payload_reg', type: 'reg', x: 1410, y: 102, w: 150, h: 220, name: 'id_ex_payload', caption: '185-bit DFFE', pins: {
       left: [['payload', 'D_CTL/IMM/RD', 34], ['b', 'D_B[31:0]', 111], ['a', 'D_A[31:0]', 154], ['enable', 'CE', 194]],
       right: [['q_payload', 'Q_CTL/IMM/RD', 34], ['q_b', 'Q_B[31:0]', 111], ['q_a', 'Q_A[31:0]', 154]],
       bottom: [['clock', 'CLK', 68]]
