@@ -99,6 +99,7 @@ class Program:
 
 
 def smoke(p):
+    p.emit("st.w", 0, 0, OUTSIDE_PATH)
     p.mark_case()
     p.emit("addi.w", 2, 0, 7)
     p.emit("add.w", 0, 2, 2)
@@ -280,7 +281,8 @@ def memory_overlap(p):
 
 def extended_cases(p):
     p.mark_case()
-    p.data[0x90 // 4] = 0x80FF7F01
+    p.const(19, 0x80FF7F01)
+    p.emit("st.w", 19, 0, 0x90)
     for lane, signed_byte, unsigned_byte in [(0, 1, 1), (1, 127, 127), (2, -1, 255), (3, -128, 128)]:
         p.emit("ld.b", 20, 0, 0x90 + lane)
         p.check(20, signed_byte)

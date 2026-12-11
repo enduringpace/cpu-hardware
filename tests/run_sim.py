@@ -38,6 +38,8 @@ CASES = (
     Case("core46_random", level=46, delay=1),
     Case("core46_overlap", level=46, delay=2, seed=0x2468ACE),
     Case("soc46", top="tb_soc", level=46),
+    Case("ego1_5", top="tb_ego1", level=5),
+    Case("ego1_46", top="tb_ego1", level=46),
     Case("perf_p0", forward=0, program="perf"),
     Case("perf_p1", program="perf"),
 )
@@ -72,7 +74,12 @@ def make_sim_command(case, directory, args, plus_args):
     bench = [ROOT / "sim" / f"{case.top}.v"]
     if case.top == "tb_single_cycle":
         bench.insert(0, ROOT / "sim" / "tb_core.v")
-    params = {"ISA_LEVEL": case.level, "FORWARD_EN": case.forward} if case.top in {"tb_core", "tb_soc"} else {}
+    if case.top == "tb_ego1":
+        bench.insert(0, ROOT / "fpga" / "ego1_top.v")
+    params = (
+        {"ISA_LEVEL": case.level, "FORWARD_EN": case.forward}
+        if case.top in {"tb_core", "tb_soc", "tb_ego1"} else {}
+    )
     if args.backend == "iverilog":
         compiler = resolve_tool("iverilog")
         runtime = resolve_tool("vvp")

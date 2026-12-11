@@ -1,0 +1,40 @@
+# EGO1 构建和回归仿真产物，保留 fpga/README.md 链接的两份比特流
+/build/*
+!/build/ego1/
+/build/ego1/*
+!/build/ego1/isa5/
+!/build/ego1/isa46/
+/build/ego1/isa*/*
+!/build/ego1/isa5/ego1_la32_5.bit
+!/build/ego1/isa46/ego1_la32_46.bit
+
+# Vivado 和 XSim 在当前目录生成的日志、缓存和波形
+.Xil/
+xsim.dir/
+vivado.jou
+vivado.log
+vivado_*.backup.jou
+vivado_*.backup.log
+webtalk.jou
+webtalk.log
+webtalk_*.backup.jou
+webtalk_*.backup.log
+usage_statistics_webtalk.html
+usage_statistics_webtalk.xml
+xvlog.log
+xvlog.pb
+xelab.log
+xelab.pb
+xsim.jou
+xsim.log
+*.wdb
+
+# Icarus Verilog 仿真程序和 Python 字节码
+*.vvp
+__pycache__/
+*.pyc
+
+# Windows 和 Word 临时文件
+Thumbs.db
+Desktop.ini
+~$*.docx
